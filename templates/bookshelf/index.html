@@ -41,7 +41,9 @@
   <section class="book-grid">
     {% for item in favorites %}
     <a href="{% url 'catalog:detail' slug=item.book.slug %}" class="book-card">
-      <div class="book-cover-wrap">{% if item.book.cover_image %}<img src="{{ item.book.cover_image.url }}" alt="{{ item.book.title }}">{% endif %}</div>
+      <div class="book-card-stage"{% if item.book.cover_image %} style="--cover-url: url('{{ item.book.cover_image.url }}?v={{ item.book.updated_at|date:'U' }}');"{% endif %}>
+        <div class="book-cover-wrap">{% if item.book.cover_image %}<img src="{{ item.book.cover_image.url }}?v={{ item.book.updated_at|date:'U' }}" alt="{{ item.book.title }}">{% endif %}</div>
+      </div>
       <div class="book-body">
         <div class="book-badges">
           <span class="badge badge-lang">{{ item.book.language }}</span>
@@ -62,7 +64,9 @@
   <section class="book-grid">
     {% for item in reading %}
     <a href="{% url 'catalog:detail' slug=item.book.slug %}" class="book-card">
-      <div class="book-cover-wrap">{% if item.book.cover_image %}<img src="{{ item.book.cover_image.url }}" alt="{{ item.book.title }}">{% endif %}</div>
+      <div class="book-card-stage"{% if item.book.cover_image %} style="--cover-url: url('{{ item.book.cover_image.url }}?v={{ item.book.updated_at|date:'U' }}');"{% endif %}>
+        <div class="book-cover-wrap">{% if item.book.cover_image %}<img src="{{ item.book.cover_image.url }}?v={{ item.book.updated_at|date:'U' }}" alt="{{ item.book.title }}">{% endif %}</div>
+      </div>
       <div class="book-body">
         <div class="book-badges"><span class="badge badge-lang">{{ item.book.language }}</span><span class="badge badge-university">{{ L.shelf_reading }}</span></div>
         <h3 class="book-title">{{ item.book.title }}</h3>
@@ -80,7 +84,9 @@
   <section class="book-grid">
     {% for item in completed %}
     <a href="{% url 'catalog:detail' slug=item.book.slug %}" class="book-card">
-      <div class="book-cover-wrap">{% if item.book.cover_image %}<img src="{{ item.book.cover_image.url }}" alt="{{ item.book.title }}">{% endif %}</div>
+      <div class="book-card-stage"{% if item.book.cover_image %} style="--cover-url: url('{{ item.book.cover_image.url }}?v={{ item.book.updated_at|date:'U' }}');"{% endif %}>
+        <div class="book-cover-wrap">{% if item.book.cover_image %}<img src="{{ item.book.cover_image.url }}?v={{ item.book.updated_at|date:'U' }}" alt="{{ item.book.title }}">{% endif %}</div>
+      </div>
       <div class="book-body">
         <div class="book-badges"><span class="badge badge-lang">{{ item.book.language }}</span><span class="badge badge-world">{{ L.shelf_completed }}</span></div>
         <h3 class="book-title">{{ item.book.title }}</h3>
@@ -98,7 +104,9 @@
   <section class="book-grid">
     {% for item in want_to_read %}
     <a href="{% url 'catalog:detail' slug=item.book.slug %}" class="book-card">
-      <div class="book-cover-wrap">{% if item.book.cover_image %}<img src="{{ item.book.cover_image.url }}" alt="{{ item.book.title }}">{% endif %}</div>
+      <div class="book-card-stage"{% if item.book.cover_image %} style="--cover-url: url('{{ item.book.cover_image.url }}?v={{ item.book.updated_at|date:'U' }}');"{% endif %}>
+        <div class="book-cover-wrap">{% if item.book.cover_image %}<img src="{{ item.book.cover_image.url }}?v={{ item.book.updated_at|date:'U' }}" alt="{{ item.book.title }}">{% endif %}</div>
+      </div>
       <div class="book-body">
         <div class="book-badges"><span class="badge badge-lang">{{ item.book.language }}</span><span class="badge badge-lang">{{ L.shelf_want }}</span></div>
         <h3 class="book-title">{{ item.book.title }}</h3>

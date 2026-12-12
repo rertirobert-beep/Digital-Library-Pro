@@ -22,9 +22,11 @@
 <section class="book-grid">
   {% for entry in entries %}
   <div class="book-card">
-    <a href="{% url 'catalog:detail' slug=entry.book.slug %}" class="book-cover-wrap">
-      {% if entry.book.cover_image %}<img src="{{ entry.book.cover_image.url }}" alt="{{ entry.book.title }}">{% endif %}
-    </a>
+    <div class="book-card-stage"{% if entry.book.cover_image %} style="--cover-url: url('{{ entry.book.cover_image.url }}?v={{ entry.book.updated_at|date:'U' }}');"{% endif %}>
+      <a href="{% url 'catalog:detail' slug=entry.book.slug %}" class="book-cover-wrap">
+        {% if entry.book.cover_image %}<img src="{{ entry.book.cover_image.url }}?v={{ entry.book.updated_at|date:'U' }}" alt="{{ entry.book.title }}">{% endif %}
+      </a>
+    </div>
     <div class="book-body">
       <a href="{% url 'catalog:detail' slug=entry.book.slug %}" class="book-title">{{ entry.book.title }}</a>
       <p class="book-author">{% for a in entry.book.authors.all %}{{ a.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>

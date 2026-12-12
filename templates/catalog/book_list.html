@@ -125,10 +125,7 @@
 <section class="book-grid">
   {% for book in books %}
   <a href="{% url 'catalog:detail' slug=book.slug %}" class="book-card">
-    <div class="book-card-stage">
-      {% if book.cover_image %}
-        <img src="{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}" alt="" aria-hidden="true" class="book-card-aura">
-      {% endif %}
+    <div class="book-card-stage"{% if book.cover_image %} style="--cover-url: url('{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}');"{% endif %}>
       <div class="book-cover-wrap">
         {% if book.cover_image %}
           <img src="{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}" alt="{{ book.title }}">

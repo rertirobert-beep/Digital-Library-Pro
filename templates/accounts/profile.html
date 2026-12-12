@@ -126,8 +126,7 @@
     <div class="book-shelf-row">
       {% for item in favorites %}
       <a href="{% url 'catalog:detail' slug=item.book.slug %}" class="book-card">
-        <div class="book-card-stage">
-          {% if item.book.cover_image %}<img src="{{ item.book.cover_image.url }}?v={{ item.book.updated_at|date:'U' }}" alt="" aria-hidden="true" class="book-card-aura">{% endif %}
+        <div class="book-card-stage"{% if item.book.cover_image %} style="--cover-url: url('{{ item.book.cover_image.url }}?v={{ item.book.updated_at|date:'U' }}');"{% endif %}>
           <div class="book-cover-wrap">
             {% if item.book.cover_image %}<img src="{{ item.book.cover_image.url }}?v={{ item.book.updated_at|date:'U' }}" alt="{{ item.book.title }}">{% endif %}
           </div>

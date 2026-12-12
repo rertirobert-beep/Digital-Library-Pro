@@ -220,8 +220,7 @@
   <div class="book-grid">
     {% for sim in similar_books %}
     <a href="{% url 'catalog:detail' slug=sim.slug %}" class="book-card">
-      <div class="book-card-stage">
-        {% if sim.cover_image %}<img src="{{ sim.cover_image.url }}?v={{ sim.updated_at|date:'U' }}" alt="" aria-hidden="true" class="book-card-aura">{% endif %}
+      <div class="book-card-stage"{% if sim.cover_image %} style="--cover-url: url('{{ sim.cover_image.url }}?v={{ sim.updated_at|date:'U' }}');"{% endif %}>
         <div class="book-cover-wrap">
           {% if sim.cover_image %}<img src="{{ sim.cover_image.url }}?v={{ sim.updated_at|date:'U' }}" alt="{{ sim.title }}">{% endif %}
         </div>
