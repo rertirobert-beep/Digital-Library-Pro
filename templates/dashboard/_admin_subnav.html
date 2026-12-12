@@ -1,0 +1,8 @@
+<nav class="staff-subnav" aria-label="Administrator navigation">
+  <a href="{% url 'dashboard:admin_zone' %}" class="staff-tab {% if request.resolver_match.url_name == 'admin_zone' %}active{% endif %}">{{ L.admin_console }}</a>
+  <a href="{% url 'dashboard:admin_users' %}" class="staff-tab {% if request.resolver_match.url_name == 'admin_users' %}active{% endif %}">{{ L.admin_users }}</a>
+  <a href="{% url 'dashboard:admin_logs' %}" class="staff-tab {% if request.resolver_match.url_name == 'admin_logs' %}active{% endif %}">{{ L.admin_logs }}</a>
+  <a href="{% url 'dashboard:admin_settings' %}" class="staff-tab {% if request.resolver_match.url_name == 'admin_settings' %}active{% endif %}">{{ L.admin_settings }}</a>
+  <a href="{% url 'analytics:system' %}" class="staff-tab {% if request.resolver_match.app_name == 'analytics' and request.resolver_match.url_name == 'system' %}active{% endif %}">{{ L.staff_analytics }}</a>
+  <a href="{% url 'admin:index' %}" class="staff-tab">{{ L.admin_django }}</a>
+</nav>

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}{% if mode == 'edit' %}{{ L.lib_edit }}{% else %}{{ L.lib_add_book }}{% endif %} — LIBRORA{% endblock %}
+
+{% block content %}
+{% include "dashboard/_librarian_subnav.html" %}
+<div class="hero-header">
+  <div>
+    <h1 class="page-title">{% if mode == 'edit' %}Edit: {{ book.title }}{% else %}Add New Book{% endif %}</h1>
+    <p class="page-subtitle">Uploads are validated strictly for image format (&le; 5 MB) and valid PDF header (&le; 25 MB).</p>
+  </div>
+  <a href="{% url 'dashboard:librarian_books' %}" class="btn btn-secondary btn-sm">Back to Books</a>
+</div>
+
+<section class="card" style="max-width:900px;">
+  <form method="post" enctype="multipart/form-data" novalidate style="display:flex;flex-direction:column;gap:16px;">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-error">{{ form.non_field_errors|striptags }}</div>
+    {% endif %}
+
+    <div class="form-grid">
+      <div class="form-field full">
+        <label class="form-label" for="{{ form.title.id_for_label }}">Title</label>
+        {{ form.title }}
+        {% for err in form.title.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="{{ form.category.id_for_label }}">Category</label>
+        {{ form.category }}
+        {% for err in form.category.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="{{ form.isbn.id_for_label }}">ISBN</label>
+        {{ form.isbn }}
+        {% for err in form.isbn.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+
+      <div class="form-field full">
+        <label class="form-label" for="{{ form.authors.id_for_label }}">Authors (hold Ctrl/Cmd for multiple)</label>
+        {{ form.authors }}
+        {% for err in form.authors.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="{{ form.publisher.id_for_label }}">Publisher</label>
+        {{ form.publisher }}
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="{{ form.publication_year.id_for_label }}">Publication Year</label>
+        {{ form.publication_year }}
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="{{ form.subject.id_for_label }}">Subject</label>
+        {{ form.subject }}
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="{{ form.pages_count.id_for_label }}">Pages Count</label>
+        {{ form.pages_count }}
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="{{ form.language.id_for_label }}">Language</label>
+        {{ form.language }}
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="{{ form.source_type.id_for_label }}">Source Type</label>
+        {{ form.source_type }}
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="{{ form.format.id_for_label }}">Format</label>
+        {{ form.format }}
+      </div>
+
+      <div class="form-field" style="justify-content:center;">
+        <label class="checkbox-label">
+          {{ form.is_available }}
+          <span>Available in catalog</span>
+        </label>
+      </div>
+
+      <div class="form-field full">
+        <label class="form-label" for="{{ form.description.id_for_label }}">Description</label>
+        {{ form.description }}
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="{{ form.cover_image.id_for_label }}">Cover Image (JPG/PNG/WEBP, &le; 5 MB)</label>
+        {{ form.cover_image }}
+        {% for err in form.cover_image.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="{{ form.pdf_file.id_for_label }}">PDF File (.pdf, &le; 25 MB)</label>
+        {{ form.pdf_file }}
+        {% for err in form.pdf_file.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <a href="{% url 'dashboard:librarian_books' %}" class="btn btn-secondary">{{ L.lib_cancel }}</a>
+      <button type="submit" class="btn btn-primary">
+        <i data-lucide="save"></i>
+        <span>{{ L.lib_save }}</span>
+      </button>
+    </div>
+  </form>
+</section>
+{% endblock %}

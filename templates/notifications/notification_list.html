@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}{{ L.notif_title }} — LIBRORA{% endblock %}
+
+{% block content %}
+<div class="hero-header">
+  <div>
+    <h1 class="page-title">{{ L.notif_title }}</h1>
+    <p class="page-subtitle">
+      <strong>{{ unread_notifications_count }}</strong> {{ L.notif_unread|lower }} ({{ total_count }})
+    </p>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;">
+    <a href="{% url 'notifications:list' %}" class="btn {% if filter_mode != 'unread' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm">
+      {{ L.notif_all }} ({{ total_count }})
+    </a>
+    <a href="{% url 'notifications:list' %}?filter=unread" class="btn {% if filter_mode == 'unread' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm">
+      {{ L.notif_unread }} ({{ unread_notifications_count }})
+    </a>
+    {% if unread_notifications_count > 0 %}
+    <form method="post" action="{% url 'notifications:mark_all_read' %}" style="margin:0;">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-secondary btn-sm">
+        <i data-lucide="check-check"></i>
+        <span>{{ L.notif_mark_all }}</span>
+      </button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<section class="card">
+  <div class="notif-list">
+    {% for notif in notifications %}
+    <article class="notif-item {% if not notif.is_read %}unread{% endif %}">
+      <div class="notif-item-header">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="badge {% if not notif.is_read %}badge-university{% else %}badge-lang{% endif %}">{{ notif.notif_type }}</span>
+          <span class="notif-title">{{ notif.title }}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="notif-time">{{ notif.created_at|date:"d.m.Y H:i" }}</span>
+          {% if not notif.is_read %}
+          <form method="post" action="{% url 'notifications:mark_read' pk=notif.pk %}" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-secondary btn-sm">{{ L.notif_mark_read }}</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      <p class="notif-msg">{{ notif.message }}</p>
+    </article>
+    {% empty %}
+    <div class="empty-state" style="padding:28px 12px;">
+      <p class="page-subtitle">
+        {% if filter_mode == "unread" %}{{ L.notif_empty_unread }}{% else %}{{ L.notif_empty_all }}{% endif %}
+      </p>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

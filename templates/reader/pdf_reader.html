@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ book.title }} — {{ L.reader_title }} — LIBRORA{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf_viewer.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div
+  id="librora-reader-root"
+  class="reader-workspace"
+  data-pdf-url="{% url 'reader:stream_pdf' slug=book.slug %}"
+  data-progress-url="{% url 'reader:save_progress' slug=book.slug %}"
+  data-bookmark-toggle-url="{% url 'annotations:bookmark_toggle' %}"
+  data-note-create-url="{% url 'annotations:note_create' %}"
+  data-note-delete-template="{% url 'annotations:note_delete' pk=0 %}"
+  data-highlight-create-url="{% url 'annotations:highlight_create' %}"
+  data-highlight-delete-template="{% url 'annotations:highlight_delete' pk=0 %}"
+  data-book-slug="{{ book.slug }}"
+  data-book-lang="{{ book.language }}"
+  data-audio-unsupported="{{ L.audio_unsupported }}"
+  data-initial-page="{{ initial_page }}"
+  data-total-pages="{{ progress.total_pages }}"
+  data-reader-surface="dark"
+>
+  <!-- Reader Toolbar -->
+  <div class="reader-toolbar">
+    <div class="reader-toolbar-group">
+      <a href="{% url 'catalog:detail' slug=book.slug %}" class="btn btn-secondary btn-sm">
+        <i data-lucide="arrow-left"></i>
+        <span>{{ L.reader_book_details }}</span>
+      </a>
+      <div class="reader-book-title" title="{{ book.title }}">{{ book.title }}</div>
+    </div>
+
+    <div class="reader-toolbar-group">
+      <button type="button" id="btn-prev-page" class="icon-btn" title="{{ L.prev }}">
+        <i data-lucide="chevron-left"></i>
+      </button>
+      <div class="page-jump-wrap">
+        <span>{{ L.reader_page }}</span>
+        <input id="input-page-num" type="number" min="1" value="{{ initial_page }}" class="page-num-input" aria-label="{{ L.reader_page }}">
+        <span>{{ L.home_of }} <strong id="label-total-pages">{{ progress.total_pages }}</strong></span>
+      </div>
+      <button type="button" id="btn-next-page" class="icon-btn" title="{{ L.next }}">
+        <i data-lucide="chevron-right"></i>
+      </button>
+    </div>
+
+    <div class="reader-toolbar-group">
+      <button type="button" id="btn-zoom-out" class="icon-btn" title="-">
+        <i data-lucide="zoom-out"></i>
+      </button>
+      <span id="label-zoom" class="zoom-readout">125%</span>
+      <button type="button" id="btn-zoom-in" class="icon-btn" title="+">
+        <i data-lucide="zoom-in"></i>
+      </button>
+      <button type="button" id="btn-fit-width" class="icon-btn" title="{{ L.reader_fit }}">
+        <i data-lucide="move-horizontal"></i>
+        <span>{{ L.reader_fit }}</span>
+      </button>
+      <button type="button" id="btn-reader-surface" class="icon-btn" title="{{ L.theme_dark }}">
+        <i data-lucide="contrast"></i>
+      </button>
+      <button type="button" id="btn-fullscreen" class="icon-btn" title="Fullscreen">
+        <i data-lucide="maximize"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Audio Reading Mode Bar (Web Speech API) -->
+  <div class="reader-audio-bar">
+    <button type="button" id="btn-audio-play" class="btn btn-primary btn-sm">
+      <i data-lucide="volume-2"></i>
+      <span>{{ L.audio_listen }}</span>
+    </button>
+    <button type="button" id="btn-audio-pause" class="btn btn-secondary btn-sm">
+      <i data-lucide="pause"></i>
+      <span>{{ L.audio_pause }}</span>
+    </button>
+    <button type="button" id="btn-audio-stop" class="btn btn-secondary btn-sm">
+      <i data-lucide="square"></i>
+      <span>{{ L.audio_stop }}</span>
+    </button>
+    <select id="select-audio-rate" class="form-input form-input-sm" aria-label="Speed">
+      <option value="0.85">0.85x</option>
+      <option value="1" selected>1.0x</option>
+      <option value="1.25">1.25x</option>
+      <option value="1.5">1.5x</option>
+    </select>
+    <span id="audio-status-pill" class="audio-status-pill"></span>
+  </div>
+
+  <!-- Live Progress Strip -->
+  <div class="reader-progress-strip">
+    <div class="progress-bar-track" style="flex:1;">
+      <div id="reader-progress-fill" class="progress-bar-fill" style="width: {{ progress.progress_percent|floatformat:0 }}%;"></div>
+    </div>
+    <span id="reader-progress-text" class="reader-progress-label">
+      {{ L.reader_page }} {{ initial_page }} {{ L.home_of }} {{ progress.total_pages }} ({{ progress.progress_percent|floatformat:0 }}%)
+    </span>
+    <span id="reader-save-status" class="save-indicator">{{ L.reader_saved }}</span>
+  </div>
+
+  <!-- Main Reader Split -->
+  <div class="reader-body">
+    <aside class="reader-pages-rail" aria-label="{{ L.reader_pages_rail }}">
+      <div class="rail-header">{{ L.reader_pages_rail }}</div>
+      <div id="reader-page-pills" class="rail-list"></div>
+    </aside>
+
+    <div id="reader-viewport" class="reader-viewport">
+      <div id="reader-loading" class="reader-loading">{{ L.reader_loading }}</div>
+      <div id="pdf-page-container" class="pdf-page-container">
+        <canvas id="pdf-canvas"></canvas>
+        <div id="pdf-text-layer" class="textLayer"></div>
+      </div>
+    </div>
+
+    <aside class="reader-side-panel">
+      <div class="reader-tabs" role="tablist">
+        <button type="button" class="reader-tab active" data-tab="bookmarks" role="tab">{{ L.reader_bookmarks }}</button>
+        <button type="button" class="reader-tab" data-tab="notes" role="tab">{{ L.reader_notes }}</button>
+        <button type="button" class="reader-tab" data-tab="highlights" role="tab">{{ L.reader_highlights }}</button>
+      </div>
+
+      <!-- Bookmarks Tab -->
+      <div class="reader-tab-pane active" data-pane="bookmarks">
+        <form id="form-bookmark-toggle" class="side-form">
+          <input id="input-bookmark-label" type="text" class="form-input" placeholder="{{ L.reader_bm_placeholder }}">
+          <button type="submit" id="btn-toggle-bookmark" class="btn btn-primary btn-sm" style="width:100%;">
+            <i data-lucide="bookmark"></i>
+            <span>{{ L.reader_toggle_bm }}</span>
+          </button>
+        </form>
+        <div id="bookmarks-list" class="side-items-list">
+          {% for bm in bookmarks %}
+          <div class="side-item" data-bookmark-page="{{ bm.page_number }}">
+            <button type="button" class="side-item-jump" data-jump-page="{{ bm.page_number }}">
+              <strong>{{ L.reader_page }} {{ bm.page_number }}</strong>
+              <span>{{ bm.label|default:"" }}</span>
+            </button>
+          </div>
+          {% empty %}
+          <p class="side-empty" data-empty-bookmarks>{{ L.reader_empty_bm }}</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Notes Tab -->
+      <div class="reader-tab-pane" data-pane="notes">
+        <form id="form-note-create" class="side-form">
+          <input id="input-note-title" type="text" class="form-input" placeholder="{{ L.reader_note_title_ph }}" required>
+          <textarea id="input-note-content" class="form-input form-textarea" rows="3" placeholder="{{ L.reader_note_content_ph }}" required></textarea>
+          <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">
+            <i data-lucide="file-plus"></i>
+            <span>{{ L.reader_save_note }}</span>
+          </button>
+        </form>
+        <div id="notes-list" class="side-items-list">
+          {% for note in notes %}
+          <div class="side-item" data-note-id="{{ note.pk }}">
+            <div class="side-item-top">
+              <strong>{{ note.title }}</strong>
+              <button type="button" class="side-delete-btn" data-delete-note="{{ note.pk }}" title="{{ L.col_delete }}">&times;</button>
+            </div>
+            <p class="side-item-text">{{ note.content }}</p>
+            {% if note.page_number %}
+              <button type="button" class="side-page-link" data-jump-page="{{ note.page_number }}">{{ L.reader_page }} {{ note.page_number }}</button>
+            {% endif %}
+          </div>
+          {% empty %}
+          <p class="side-empty" data-empty-notes>{{ L.reader_empty_notes }}</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Highlights Tab -->
+      <div class="reader-tab-pane" data-pane="highlights">
+        <form id="form-highlight-create" class="side-form">
+          <button type="button" id="btn-capture-selection" class="btn btn-secondary btn-sm" style="width:100%;">
+            <i data-lucide="highlighter"></i>
+            <span>{{ L.reader_capture_hl }}</span>
+          </button>
+          <textarea id="input-highlight-text" class="form-input form-textarea" rows="2" placeholder="{{ L.reader_hl_text_ph }}" required></textarea>
+          <div style="display:flex;gap:8px;">
+            <select id="input-highlight-color" class="form-input" style="flex:1;">
+              <option value="yellow">{{ L.reader_color_yellow }}</option>
+              <option value="green">{{ L.reader_color_green }}</option>
+              <option value="blue">{{ L.reader_color_blue }}</option>
+              <option value="pink">{{ L.reader_color_pink }}</option>
+            </select>
+            <input id="input-highlight-note" type="text" class="form-input" style="flex:1.4;" placeholder="{{ L.reader_hl_note_ph }}">
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">
+            <span>{{ L.reader_save_hl }}</span>
+          </button>
+        </form>
+        <div id="highlights-list" class="side-items-list">
+          {% for hl in highlights %}
+          <div class="side-item hl-{{ hl.color }}" data-highlight-id="{{ hl.pk }}">
+            <div class="side-item-top">
+              <button type="button" class="side-page-link" data-jump-page="{{ hl.page_number }}">{{ L.reader_page }} {{ hl.page_number }}</button>
+              <button type="button" class="side-delete-btn" data-delete-highlight="{{ hl.pk }}" title="{{ L.col_delete }}">&times;</button>
+            </div>
+            <p class="side-item-quote">"{{ hl.selected_text }}"</p>
+            {% if hl.note_text %}<p class="side-item-text">{{ hl.note_text }}</p>{% endif %}
+          </div>
+          {% empty %}
+          <p class="side-empty" data-empty-highlights>{{ L.reader_empty_hl }}</p>
+          {% endfor %}
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+{{ L|json_script:"reader-i18n-labels" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/pdf_reader.js' %}"></script>
+{% endblock %}

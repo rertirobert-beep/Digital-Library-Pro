@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}{{ L.shelf_title }} — LIBRORA{% endblock %}
+
+{% block content %}
+<div class="hero-header">
+  <div>
+    <h1 class="page-title">{{ L.shelf_title }}</h1>
+    <p class="page-subtitle">{{ L.shelf_subtitle }}</p>
+  </div>
+  <a href="{% url 'catalog:list' %}" class="btn btn-primary btn-sm">
+    <i data-lucide="book-open"></i>
+    <span>{{ L.home_browse_catalog }}</span>
+  </a>
+</div>
+
+<!-- Shelf Tabs -->
+<div class="shelf-tabs">
+  <a href="{% url 'bookshelf:index' %}?tab=favorites" class="shelf-tab {% if active_tab == 'favorites' %}active{% endif %}">
+    {{ L.shelf_favorites }} <span class="category-count">{{ favorites|length }}</span>
+  </a>
+  <a href="{% url 'bookshelf:index' %}?tab=reading" class="shelf-tab {% if active_tab == 'reading' %}active{% endif %}">
+    {{ L.shelf_reading }} <span class="category-count">{{ reading|length }}</span>
+  </a>
+  <a href="{% url 'bookshelf:index' %}?tab=completed" class="shelf-tab {% if active_tab == 'completed' %}active{% endif %}">
+    {{ L.shelf_completed }} <span class="category-count">{{ completed|length }}</span>
+  </a>
+  <a href="{% url 'bookshelf:index' %}?tab=want_to_read" class="shelf-tab {% if active_tab == 'want_to_read' %}active{% endif %}">
+    {{ L.shelf_want }} <span class="category-count">{{ want_to_read|length }}</span>
+  </a>
+  <a href="{% url 'bookshelf:index' %}?tab=recent" class="shelf-tab {% if active_tab == 'recent' %}active{% endif %}">
+    {{ L.shelf_recent }} <span class="category-count">{{ recently_opened|length }}</span>
+  </a>
+  <a href="{% url 'bookshelf:index' %}?tab=collections" class="shelf-tab {% if active_tab == 'collections' %}active{% endif %}">
+    {{ L.shelf_collections }} <span class="category-count">{{ collections|length }}</span>
+  </a>
+</div>
+
+{% if active_tab == "favorites" %}
+  {% if favorites %}
+  <section class="book-grid">
+    {% for item in favorites %}
+    <a href="{% url 'catalog:detail' slug=item.book.slug %}" class="book-card">
+      <div class="book-cover-wrap">{% if item.book.cover_image %}<img src="{{ item.book.cover_image.url }}" alt="{{ item.book.title }}">{% endif %}</div>
+      <div class="book-body">
+        <div class="book-badges">
+          <span class="badge badge-lang">{{ item.book.language }}</span>
+          <span class="badge badge-university">{{ L.shelf_favorites }}</span>
+        </div>
+        <h3 class="book-title">{{ item.book.title }}</h3>
+        <p class="book-author">{% for a in item.book.authors.all %}{{ a.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+      </div>
+    </a>
+    {% endfor %}
+  </section>
+  {% else %}
+  <section class="card empty-state"><p class="page-subtitle">{{ L.shelf_empty_fav }}</p></section>
+  {% endif %}
+
+{% elif active_tab == "reading" %}
+  {% if reading %}
+  <section class="book-grid">
+    {% for item in reading %}
+    <a href="{% url 'catalog:detail' slug=item.book.slug %}" class="book-card">
+      <div class="book-cover-wrap">{% if item.book.cover_image %}<img src="{{ item.book.cover_image.url }}" alt="{{ item.book.title }}">{% endif %}</div>
+      <div class="book-body">
+        <div class="book-badges"><span class="badge badge-lang">{{ item.book.language }}</span><span class="badge badge-university">{{ L.shelf_reading }}</span></div>
+        <h3 class="book-title">{{ item.book.title }}</h3>
+        <p class="book-author">{% for a in item.book.authors.all %}{{ a.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+      </div>
+    </a>
+    {% endfor %}
+  </section>
+  {% else %}
+  <section class="card empty-state"><p class="page-subtitle">{{ L.shelf_empty_reading }}</p></section>
+  {% endif %}
+
+{% elif active_tab == "completed" %}
+  {% if completed %}
+  <section class="book-grid">
+    {% for item in completed %}
+    <a href="{% url 'catalog:detail' slug=item.book.slug %}" class="book-card">
+      <div class="book-cover-wrap">{% if item.book.cover_image %}<img src="{{ item.book.cover_image.url }}" alt="{{ item.book.title }}">{% endif %}</div>
+      <div class="book-body">
+        <div class="book-badges"><span class="badge badge-lang">{{ item.book.language }}</span><span class="badge badge-world">{{ L.shelf_completed }}</span></div>
+        <h3 class="book-title">{{ item.book.title }}</h3>
+        <p class="book-author">{% for a in item.book.authors.all %}{{ a.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+      </div>
+    </a>
+    {% endfor %}
+  </section>
+  {% else %}
+  <section class="card empty-state"><p class="page-subtitle">{{ L.shelf_empty_completed }}</p></section>
+  {% endif %}
+
+{% elif active_tab == "want_to_read" %}
+  {% if want_to_read %}
+  <section class="book-grid">
+    {% for item in want_to_read %}
+    <a href="{% url 'catalog:detail' slug=item.book.slug %}" class="book-card">
+      <div class="book-cover-wrap">{% if item.book.cover_image %}<img src="{{ item.book.cover_image.url }}" alt="{{ item.book.title }}">{% endif %}</div>
+      <div class="book-body">
+        <div class="book-badges"><span class="badge badge-lang">{{ item.book.language }}</span><span class="badge badge-lang">{{ L.shelf_want }}</span></div>
+        <h3 class="book-title">{{ item.book.title }}</h3>
+        <p class="book-author">{% for a in item.book.authors.all %}{{ a.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+      </div>
+    </a>
+    {% endfor %}
+  </section>
+  {% else %}
+  <section class="card empty-state"><p class="page-subtitle">{{ L.shelf_empty_want }}</p></section>
+  {% endif %}
+
+{% elif active_tab == "recent" %}
+  {% if recently_opened %}
+  <section class="progress-grid">
+    {% for item in recently_opened %}
+    <a href="{% if item.book.pdf_file %}{% url 'reader:read' slug=item.book.slug %}{% else %}{% url 'catalog:detail' slug=item.book.slug %}{% endif %}" class="progress-card">
+      <div class="progress-thumb">{% if item.book.cover_image %}<img src="{{ item.book.cover_image.url }}" alt="{{ item.book.title }}">{% endif %}</div>
+      <div class="progress-info">
+        <h3 class="book-title">{{ item.book.title }}</h3>
+        <div class="progress-bar-track"><div class="progress-bar-fill {% if item.is_completed %}completed{% endif %}" style="width: {{ item.progress_percent|floatformat:0 }}%;"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);">
+          <span>{{ L.home_page_of }} {{ item.current_page }} {{ L.home_of }} {{ item.total_pages }}</span>
+          <strong>{{ item.progress_percent|floatformat:0 }}%</strong>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </section>
+  {% else %}
+  <section class="card empty-state"><p class="page-subtitle">{{ L.shelf_empty_recent }}</p></section>
+  {% endif %}
+
+{% elif active_tab == "collections" %}
+  <section class="card">
+    <div class="section-header">
+      <h2 class="section-title"><i data-lucide="folder-plus"></i><span>{{ L.col_create_title }}</span></h2>
+    </div>
+    <form method="post" action="{% url 'bookshelf:collection_create' %}" class="filter-row-main">
+      {% csrf_token %}
+      <div class="form-field" style="flex:1;min-width:200px;">
+        <label class="form-label" for="col-name">{{ L.col_name }}</label>
+        <input id="col-name" type="text" name="name" class="form-input" placeholder="{{ L.col_name_ph }}" required>
+      </div>
+      <div class="form-field" style="flex:2;min-width:240px;">
+        <label class="form-label" for="col-desc">{{ L.col_desc }}</label>
+        <input id="col-desc" type="text" name="description" class="form-input" placeholder="{{ L.col_desc_ph }}">
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">
+        <i data-lucide="plus"></i>
+        <span>{{ L.col_create_btn }}</span>
+      </button>
+    </form>
+  </section>
+
+  {% if collections %}
+  <section class="progress-grid">
+    {% for col in collections %}
+    <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+        <a href="{% url 'bookshelf:collection_detail' pk=col.pk %}" style="font-size:16px;font-weight:700;color:var(--brand-text);">
+          {{ col.name }}
+        </a>
+        <span class="badge badge-university">{{ col.book_count }} {{ L.unit_books }}</span>
+      </div>
+      <p class="notif-msg">{{ col.description|default:L.col_default_desc }}</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:10px;border-top:1px solid var(--border-subtle);">
+        <a href="{% url 'bookshelf:collection_detail' pk=col.pk %}" class="btn btn-secondary btn-sm">{{ L.col_open }}</a>
+        <form method="post" action="{% url 'bookshelf:collection_delete' pk=col.pk %}" style="margin:0;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-secondary btn-sm">{{ L.col_delete }}</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+  {% else %}
+  <section class="card empty-state"><p class="page-subtitle">{{ L.shelf_empty_collections }}</p></section>
+  {% endif %}
+{% endif %}
+{% endblock %}

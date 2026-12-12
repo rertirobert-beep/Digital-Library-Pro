@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}{{ L.lib_circ_title }} — LIBRORA{% endblock %}
+
+{% block content %}
+{% include "dashboard/_librarian_subnav.html" %}
+<div class="hero-header">
+  <div>
+    <h1 class="page-title">{{ L.lib_circ_title }}</h1>
+    <p class="page-subtitle">{{ L.lib_circ_subtitle }}</p>
+  </div>
+  <a href="{% url 'dashboard:librarian_copies' %}" class="btn btn-secondary btn-sm">{{ L.staff_copies }}</a>
+</div>
+
+<!-- Issue Book -->
+<section class="card">
+  <div class="section-header">
+    <h2 class="section-title"><i data-lucide="book-up"></i><span>Issue Physical Copy</span></h2>
+  </div>
+  <form method="post" action="{% url 'dashboard:librarian_issue_book' %}" class="filter-row-main">
+    {% csrf_token %}
+    <div class="form-field" style="flex:1;min-width:200px;">
+      <label class="form-label" for="issue-user">Borrower</label>
+      <select id="issue-user" name="user_id" class="form-input" required>
+        <option value="">Select user...</option>
+        {% for u in borrowers %}
+          <option value="{{ u.pk }}">{{ u.username }} — {{ u.get_full_name|default:u.email }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-field" style="flex:2;min-width:260px;">
+      <label class="form-label" for="issue-copy">Available Copy</label>
+      <select id="issue-copy" name="copy_id" class="form-input" required>
+        <option value="">Select available copy...</option>
+        {% for c in available_copies %}
+          <option value="{{ c.pk }}">{{ c.inventory_number }} — {{ c.book.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-field" style="width:120px;">
+      <label class="form-label" for="issue-days">Loan Days</label>
+      <input id="issue-days" type="number" name="loan_days" value="{{ default_loan_days }}" min="1" max="90" class="form-input">
+    </div>
+    <button type="submit" class="btn btn-primary btn-sm">{{ L.lib_issue_book }}</button>
+  </form>
+</section>
+
+<!-- Active Borrowings -->
+<section class="card">
+  <div class="section-header">
+    <h2 class="section-title"><i data-lucide="repeat"></i><span>Active Borrowings ({{ active_borrowings|length }})</span></h2>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Copy</th>
+          <th>Book</th>
+          <th>Borrower</th>
+          <th>Due Date</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in active_borrowings %}
+        <tr>
+          <td><strong>{{ b.copy.inventory_number }}</strong></td>
+          <td>{{ b.copy.book.title }}</td>
+          <td>{{ b.user.username }}</td>
+          <td>{{ b.due_date|date:"M d, Y" }}</td>
+          <td>
+            {% if b.status == 'OVERDUE' or b.due_date < now %}
+              <span class="badge badge-danger">Overdue</span>
+            {% else %}
+              <span class="badge badge-university">Active</span>
+            {% endif %}
+          </td>
+          <td>
+            <form method="post" action="{% url 'dashboard:librarian_return_book' pk=b.pk %}" style="margin:0;">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-primary btn-sm">{{ L.lib_mark_returned }}</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">No active borrowings.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Open Reservations -->
+<section class="card">
+  <div class="section-header">
+    <h2 class="section-title"><i data-lucide="calendar-clock"></i><span>Open Reservations ({{ open_reservations|length }})</span></h2>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Book</th>
+          <th>Student</th>
+          <th>Reserved Copy</th>
+          <th>Expires</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in open_reservations %}
+        <tr>
+          <td>{{ r.book.title }}</td>
+          <td>{{ r.user.username }}</td>
+          <td>{{ r.copy.inventory_number|default:"Auto-assign" }}</td>
+          <td>{{ r.expires_at|date:"M d, Y" }}</td>
+          <td><span class="badge badge-university">{{ r.get_status_display }}</span></td>
+          <td>
+            <div style="display:flex;gap:8px;">
+              <form method="post" action="{% url 'dashboard:librarian_fulfill_reservation' pk=r.pk %}" style="margin:0;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary btn-sm">{{ L.lib_fulfill }}</button>
+              </form>
+              <form method="post" action="{% url 'dashboard:librarian_cancel_reservation' pk=r.pk %}" style="margin:0;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-secondary btn-sm">{{ L.loans_cancel }}</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">No open reservations.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% load query_tags %}
+
+{% block title %}{{ book.title }} — LIBRORA{% endblock %}
+
+{% block content %}
+<div>
+  <a href="{% url 'catalog:list' %}" class="btn btn-secondary btn-sm">
+    <i data-lucide="arrow-left"></i>
+    <span>{{ L.detail_back_catalog }}</span>
+  </a>
+</div>
+
+<section class="ambient-glow-hero ambient-glow-hero-open">
+  <div class="ambient-glow-bg" aria-hidden="true">
+    {% if book.cover_image %}
+      <img src="{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}" alt="" aria-hidden="true" class="ambient-glow-backdrop">
+    {% endif %}
+    <div class="ambient-glow-vignette" aria-hidden="true"></div>
+  </div>
+
+  <div class="ambient-glow-content book-detail-hero-grid">
+    <div class="book-detail-cover">
+      {% if book.cover_image %}
+        <img src="{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}" alt="{{ book.title }}">
+      {% endif %}
+    </div>
+
+    <div class="book-detail-info">
+      <div class="book-badges">
+        <a href="{% url 'catalog:list' %}?category={{ book.category.slug }}" class="badge badge-lang">{{ book.category|cat_name:current_lang }}</a>
+        <span class="badge badge-lang">{{ book.get_language_display }}</span>
+      </div>
+
+      <h1 class="page-title">{{ book.title }}</h1>
+      <p class="book-detail-authors">
+        {% for author in book.authors.all %}<strong>{{ author.full_name }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}
+      </p>
+
+      <div class="detail-metrics-row">
+        <span class="detail-metric">
+          <i data-lucide="star"></i>
+          {% if avg_rating %}
+            <strong>{{ avg_rating|floatformat:1 }}</strong> ({{ reviews_count }})
+          {% else %}
+            {{ L.catalog_no_ratings }}
+          {% endif %}
+        </span>
+        <span class="detail-metric">
+          <i data-lucide="book-copy"></i>
+          <span><strong>{{ available_copies_count }}</strong> / {{ total_copies_count }} {{ L.detail_copies_avail }}</span>
+        </span>
+      </div>
+
+      <p class="book-detail-desc">{{ book.description|default:"" }}</p>
+
+      <!-- Focused Action Bar: 1 Primary CTA + 1 Compact Actions Menu -->
+      <div class="detail-actions-stack">
+        {% block book_actions %}
+        <div class="detail-actions-bar">
+          {% if book.pdf_file %}
+          <a href="{% url 'reader:read' slug=book.slug %}" class="btn btn-primary">
+            <i data-lucide="book-open-check"></i>
+            <span>{% if user_progress %}{{ L.home_continue_btn }} ({{ L.home_page_of }} {{ user_progress.current_page }}){% else %}{{ L.detail_read_online }}{% endif %}</span>
+          </a>
+          {% endif %}
+
+          <details class="popover-menu detail-actions-popover" data-popover>
+            <summary class="btn btn-secondary">
+              <span>{{ L.btn_actions }}</span>
+              <i data-lucide="chevron-down" class="chevron-xs"></i>
+            </summary>
+
+            <div class="popover-panel detail-actions-panel">
+              <div class="dropdown-group">
+                <form method="post" action="{% url 'bookshelf:toggle_favorite' slug=book.slug %}" style="margin:0;">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item {% if is_favorited %}active{% endif %}">
+                    <i data-lucide="heart"></i>
+                    <span>{% if is_favorited %}{{ L.detail_favorited }}{% else %}{{ L.detail_add_favorite }}{% endif %}</span>
+                  </button>
+                </form>
+
+                {% if user_active_borrowing %}
+                  <a href="{% url 'circulation:my_loans' %}" class="dropdown-item">
+                    <i data-lucide="book-up"></i>
+                    <span>{{ L.detail_borrowed }}</span>
+                  </a>
+                {% elif user_active_reservation %}
+                  <a href="{% url 'circulation:my_loans' %}" class="dropdown-item">
+                    <i data-lucide="calendar-check"></i>
+                    <span>{{ L.detail_reserved }} ({{ user_active_reservation.get_status_display }})</span>
+                  </a>
+                {% elif available_copies_count > 0 %}
+                  <form method="post" action="{% url 'circulation:reserve_book' slug=book.slug %}" style="margin:0;">
+                    {% csrf_token %}
+                    <button type="submit" class="dropdown-item">
+                      <i data-lucide="bookmark-plus"></i>
+                      <span>{{ L.detail_reserve }} ({{ available_copies_count }})</span>
+                    </button>
+                  </form>
+                {% else %}
+                  <div class="dropdown-item" style="opacity:0.6;cursor:default;">
+                    <i data-lucide="clock"></i>
+                    <span>{{ L.detail_no_copies }}</span>
+                  </div>
+                {% endif %}
+
+                <a href="#reviews-section" class="dropdown-item">
+                  <i data-lucide="message-square-plus"></i>
+                  <span>{% if user_review %}{{ L.detail_update_review }}{% else %}{{ L.detail_write_review }}{% endif %}</span>
+                </a>
+              </div>
+
+              <div class="dropdown-divider"></div>
+
+              <form method="post" action="{% url 'bookshelf:set_status' slug=book.slug %}" class="dropdown-inline-form">
+                {% csrf_token %}
+                <select name="status" class="form-input form-input-sm" aria-label="Shelf status">
+                  <option value="WANT_TO_READ" {% if current_shelf_status == "WANT_TO_READ" %}selected{% endif %}>{{ L.shelf_want }}</option>
+                  <option value="READING" {% if current_shelf_status == "READING" %}selected{% endif %}>{{ L.shelf_reading }}</option>
+                  <option value="COMPLETED" {% if current_shelf_status == "COMPLETED" %}selected{% endif %}>{{ L.shelf_completed }}</option>
+                  <option value="REMOVE">—</option>
+                </select>
+                <button type="submit" class="btn btn-secondary btn-sm">{{ L.detail_save_status }}</button>
+              </form>
+
+              {% if user_collections %}
+              <form method="post" action="{% url 'bookshelf:collection_add_book' %}" class="dropdown-inline-form">
+                {% csrf_token %}
+                <input type="hidden" name="book_slug" value="{{ book.slug }}">
+                <select name="collection_id" class="form-input form-input-sm" aria-label="Collection">
+                  {% for col in user_collections %}
+                    <option value="{{ col.pk }}">{{ col.name }}</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-secondary btn-sm">{{ L.detail_add_collection }}</button>
+              </form>
+              {% else %}
+              <div class="dropdown-group">
+                <a href="{% url 'bookshelf:index' %}?tab=collections" class="dropdown-item">
+                  <i data-lucide="folder-plus"></i>
+                  <span>{{ L.detail_create_collection }}</span>
+                </a>
+              </div>
+              {% endif %}
+            </div>
+          </details>
+        </div>
+        {% endblock %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Metadata & Reviews -->
+<section class="two-col-grid">
+  <div class="card">
+    <div class="section-header">
+      <h2 class="section-title">{{ L.detail_biblio }}</h2>
+    </div>
+    <dl class="biblio-table">
+      <div class="biblio-row"><dt>ISBN</dt><dd>{{ book.isbn|default:"—" }}</dd></div>
+      <div class="biblio-row"><dt>{{ L.detail_publisher }}</dt><dd>{{ book.publisher|default:"—" }}</dd></div>
+      <div class="biblio-row"><dt>{{ L.catalog_year }}</dt><dd>{{ book.publication_year|default:"—" }}</dd></div>
+      <div class="biblio-row"><dt>{{ L.detail_subject }}</dt><dd>{{ book.subject|default:"—" }}</dd></div>
+      <div class="biblio-row"><dt>{{ L.catalog_language }}</dt><dd>{{ book.get_language_display }}</dd></div>
+      <div class="biblio-row"><dt>{{ L.catalog_source }}</dt><dd>{{ book.get_source_type_display }}</dd></div>
+      <div class="biblio-row"><dt>{{ L.detail_pages }}</dt><dd>{{ book.pages_count }}</dd></div>
+      <div class="biblio-row"><dt>{{ L.detail_format }}</dt><dd>{{ book.get_format_display }}</dd></div>
+    </dl>
+  </div>
+
+  <div class="card" id="reviews-section">
+    <div class="section-header">
+      <h2 class="section-title">{{ L.detail_reviews }} ({{ reviews_count }})</h2>
+    </div>
+
+    <form method="post" action="{% url 'catalog:submit_review' slug=book.slug %}" style="display:flex;flex-direction:column;gap:12px;margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--border-subtle);">
+      {% csrf_token %}
+      <div class="form-field">
+        <label class="form-label" for="{{ review_form.rating.id_for_label }}">{{ L.detail_write_review }}</label>
+        {{ review_form.rating }}
+        {% for err in review_form.rating.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+      <div class="form-field">
+        {{ review_form.comment }}
+        {% for err in review_form.comment.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+      <div>
+        <button type="submit" class="btn btn-primary btn-sm">
+          <span>{% if user_review %}{{ L.detail_update_review }}{% else %}{{ L.detail_post_review }}{% endif %}</span>
+        </button>
+      </div>
+    </form>
+
+    <div class="notif-list">
+      {% for rev in reviews %}
+      <article class="notif-item">
+        <div class="notif-item-header">
+          <span class="notif-title">{{ rev.user.get_full_name|default:rev.user.username }}</span>
+          <span class="badge badge-university">{{ rev.rating }} / 5 &#9733;</span>
+        </div>
+        {% if rev.comment %}<p class="notif-msg">{{ rev.comment }}</p>{% endif %}
+        <span class="notif-time">{{ rev.updated_at|date:"M d, Y" }}</span>
+      </article>
+      {% empty %}
+      <p class="page-subtitle">{{ L.catalog_no_ratings }}</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Similar Books -->
+{% if similar_books %}
+<section class="shelf-section">
+  <div class="section-header">
+    <h2 class="section-title">{{ L.detail_similar }}</h2>
+  </div>
+  <div class="book-grid">
+    {% for sim in similar_books %}
+    <a href="{% url 'catalog:detail' slug=sim.slug %}" class="book-card">
+      <div class="book-card-stage">
+        {% if sim.cover_image %}<img src="{{ sim.cover_image.url }}?v={{ sim.updated_at|date:'U' }}" alt="" aria-hidden="true" class="book-card-aura">{% endif %}
+        <div class="book-cover-wrap">
+          {% if sim.cover_image %}<img src="{{ sim.cover_image.url }}?v={{ sim.updated_at|date:'U' }}" alt="{{ sim.title }}">{% endif %}
+        </div>
+      </div>
+      <div class="book-body">
+        <h3 class="book-title">{{ sim.title }}</h3>
+        <p class="book-author">{% for author in sim.authors.all %}{{ author.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

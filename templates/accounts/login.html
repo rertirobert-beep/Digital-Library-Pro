@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}{{ L.auth_login_title }} — LIBRORA{% endblock %}
+
+{% block auth_content %}
+<div class="auth-card">
+  <div class="auth-header">
+    <h1 class="page-title" style="font-size:24px;">{{ L.auth_login_title }}</h1>
+    <p class="page-subtitle">{{ L.auth_login_subtitle }}</p>
+  </div>
+
+  <form method="post" novalidate style="display:flex;flex-direction:column;gap:14px;">
+    {% csrf_token %}
+    {% if next %}
+      <input type="hidden" name="next" value="{{ next }}">
+    {% endif %}
+    {% if debug_mode %}
+      <input type="hidden" name="demo_display_name" id="id_demo_display_name" value="">
+    {% endif %}
+
+    {% if form.non_field_errors %}
+      <div class="alert alert-error">
+        <i data-lucide="alert-circle"></i>
+        <span>{{ form.non_field_errors|striptags }}</span>
+      </div>
+    {% endif %}
+
+    <div class="form-field">
+      <label class="form-label" for="{{ form.username.id_for_label }}">{{ L.auth_username }}</label>
+      {{ form.username }}
+      {% for err in form.username.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+    </div>
+
+    <div class="form-field">
+      <label class="form-label" for="{{ form.password.id_for_label }}">{{ L.auth_password }}</label>
+      {{ form.password }}
+      {% for err in form.password.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width:100%;margin-top:4px;">
+      <i data-lucide="log-in"></i>
+      <span>{{ L.auth_sign_in }}</span>
+    </button>
+  </form>
+
+  {% if debug_mode %}
+  <div class="demo-box">
+    <span class="demo-box-title">{{ L.auth_demo_title }}</span>
+    <input
+      type="text"
+      id="demo-display-name-input"
+      maxlength="50"
+      class="form-input form-input-sm"
+      style="width:100%;"
+      placeholder="{{ L.auth_demo_name_ph }}"
+      aria-label="{{ L.auth_demo_name_ph }}"
+    >
+    <div class="demo-btns">
+      <button type="button" class="btn btn-secondary btn-sm" data-demo-fill="student" data-demo-pass="Student123!">{{ L.role_student }}</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-demo-fill="librarian" data-demo-pass="Librarian123!">{{ L.nav_librarian }}</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-demo-fill="admin" data-demo-pass="Admin123!">{{ L.nav_admin }}</button>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="auth-footer">
+    {{ L.auth_no_account }} <a href="{% url 'accounts:register' %}">{{ L.auth_create_account }}</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if debug_mode %}
+<script>
+  (function () {
+    var nameVis = document.getElementById("demo-display-name-input");
+    var nameHidden = document.getElementById("id_demo_display_name");
+    if (nameVis && nameHidden) {
+      nameVis.addEventListener("input", function () {
+        nameHidden.value = nameVis.value.trim();
+      });
+    }
+    document.querySelectorAll("[data-demo-fill]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var u = document.getElementById("id_username");
+        var p = document.getElementById("id_password");
+        if (nameVis && nameHidden) {
+          nameHidden.value = nameVis.value.trim();
+        }
+        if (u && p) {
+          u.value = btn.getAttribute("data-demo-fill");
+          p.value = btn.getAttribute("data-demo-pass");
+          u.focus();
+        }
+      });
+    });
+  })();
+</script>
+{% endif %}
+{% endblock %}

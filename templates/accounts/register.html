@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}{{ L.auth_register_title }} — LIBRORA{% endblock %}
+
+{% block auth_content %}
+<div class="auth-card wide">
+  <div class="auth-header">
+    <h1 class="page-title" style="font-size:24px;">{{ L.auth_register_title }}</h1>
+    <p class="page-subtitle">{{ L.auth_register_subtitle }}</p>
+  </div>
+
+  <form method="post" novalidate style="display:flex;flex-direction:column;gap:14px;">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="alert alert-error">
+        <i data-lucide="alert-circle"></i>
+        <span>{{ form.non_field_errors|striptags }}</span>
+      </div>
+    {% endif %}
+
+    <div class="form-grid">
+      <div class="form-field">
+        <label class="form-label" for="{{ form.first_name.id_for_label }}">{{ L.auth_first_name }}</label>
+        {{ form.first_name }}
+        {% for err in form.first_name.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="{{ form.last_name.id_for_label }}">{{ L.auth_last_name }}</label>
+        {{ form.last_name }}
+        {% for err in form.last_name.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="{{ form.username.id_for_label }}">{{ L.auth_username }}</label>
+        {{ form.username }}
+        {% for err in form.username.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="{{ form.email.id_for_label }}">{{ L.auth_email }}</label>
+        {{ form.email }}
+        {% for err in form.email.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+
+      <div class="form-field full">
+        <label class="form-label" for="{{ form.department.id_for_label }}">{{ L.auth_department }}</label>
+        {{ form.department }}
+        {% for err in form.department.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="{{ form.password1.id_for_label }}">{{ L.auth_password }}</label>
+        {{ form.password1 }}
+        {% for err in form.password1.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="{{ form.password2.id_for_label }}">{{ L.auth_password_confirm }}</label>
+        {{ form.password2 }}
+        {% for err in form.password2.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width:100%;margin-top:4px;">
+      <i data-lucide="user-plus"></i>
+      <span>{{ L.auth_create_account }}</span>
+    </button>
+  </form>
+
+  <div class="auth-footer">
+    {{ L.auth_have_account }} <a href="{% url 'accounts:login' %}">{{ L.auth_sign_in }}</a>
+  </div>
+</div>
+{% endblock %}

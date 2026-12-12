@@ -1,0 +1,403 @@
+{% extends "base.html" %}
+
+{% block title %}{{ L.nav_profile }} — LIBRORA{% endblock %}
+
+{% block content %}
+<!-- Profile Hero Hub -->
+<section class="profile-hero-card">
+  <div class="profile-hero-top">
+    <div class="profile-identity">
+      <span class="avatar-circle profile-avatar-lg">
+        {% if request.user.avatar %}
+          <img src="{{ request.user.avatar.url }}" alt="{{ request.user.username }}">
+        {% else %}
+          {{ display_name|slice:":1"|upper }}
+        {% endif %}
+      </span>
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h1 class="page-title" style="font-size:28px;">{{ display_full_name }}</h1>
+          <span class="role-pill role-{{ current_role|lower }}">
+            {% if current_role == "ADMIN" %}{{ L.role_admin }}{% elif current_role == "LIBRARIAN" %}{{ L.role_librarian }}{% else %}{{ L.role_student }}{% endif %}
+          </span>
+        </div>
+        <p class="page-subtitle" style="margin-top:4px;">
+          @{{ request.user.username }}
+          {% if request.user.department %} &middot; {{ request.user.department }}{% endif %}
+          {% if request.user.student_id %} &middot; ID: {{ request.user.student_id }}{% endif %}
+        </p>
+      </div>
+    </div>
+
+    <button type="button" class="btn btn-secondary btn-sm" data-switch-tab="settings">
+      <i data-lucide="settings-2"></i>
+      <span>{{ L.prof_edit_btn }}</span>
+    </button>
+  </div>
+
+  <!-- Reading Goal & Subtle Inline Stats Row -->
+  <div class="profile-hero-bottom">
+    <div class="profile-goal-box">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;font-size:13px;margin-bottom:8px;">
+        <span style="color:var(--text-secondary);font-weight:500;">{{ L.analytics_goal }}</span>
+        <strong>{{ completed_count }} / {{ goal_target }} {{ L.unit_books }} ({{ goal_percent }}%)</strong>
+      </div>
+      <div class="progress-bar-track" style="height:5px;">
+        <div class="progress-bar-fill {% if goal_percent >= 100 %}completed{% endif %}" style="width: {{ goal_percent }}%;"></div>
+      </div>
+    </div>
+
+    <div class="profile-inline-stats">
+      <span><strong>{{ stat_reading }}</strong> {{ L.prof_stat_reading|lower }}</span>
+      <span class="stat-dot" aria-hidden="true">&middot;</span>
+      <span><strong>{{ completed_count }}</strong> {{ L.prof_stat_completed|lower }}</span>
+      <span class="stat-dot" aria-hidden="true">&middot;</span>
+      <span><strong>{{ stat_favorites }}</strong> {{ L.prof_stat_favorites|lower }}</span>
+      <span class="stat-dot" aria-hidden="true">&middot;</span>
+      <span><strong>{{ stat_notes }}</strong> {{ L.prof_stat_notes|lower }}</span>
+      {% if stat_loans %}
+      <span class="stat-dot" aria-hidden="true">&middot;</span>
+      <span><strong>{{ stat_loans }}</strong> {{ L.prof_stat_loans|lower }}</span>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- Minimal Airy Pill Tabs -->
+<nav class="shelf-tabs shelf-tabs-minimal" role="tablist" aria-label="{{ L.nav_profile }}">
+  <button type="button" class="shelf-tab {% if active_tab == 'books' %}active{% endif %}" data-profile-tab="books" role="tab">
+    {{ L.prof_tab_books }}
+  </button>
+  <button type="button" class="shelf-tab {% if active_tab == 'collections' %}active{% endif %}" data-profile-tab="collections" role="tab">
+    {{ L.prof_tab_collections }}
+  </button>
+  <button type="button" class="shelf-tab {% if active_tab == 'notes' %}active{% endif %}" data-profile-tab="notes" role="tab">
+    {{ L.prof_tab_notes }}
+  </button>
+  <button type="button" class="shelf-tab {% if active_tab == 'loans' %}active{% endif %}" data-profile-tab="loans" role="tab">
+    {{ L.prof_tab_loans }}
+  </button>
+  <button type="button" class="shelf-tab {% if active_tab == 'settings' %}active{% endif %}" data-profile-tab="settings" role="tab">
+    {{ L.prof_tab_settings }}
+  </button>
+</nav>
+
+<!-- TAB 1: My Books -->
+<div class="profile-tab-pane {% if active_tab == 'books' %}active{% endif %}" data-profile-pane="books">
+  <!-- Currently Reading -->
+  <section>
+    <div class="section-header">
+      <h2 class="section-title">{{ L.shelf_reading }}</h2>
+      <a href="{% url 'bookshelf:index' %}?tab=recent" class="section-link">{{ L.prof_manage_shelf }} &rarr;</a>
+    </div>
+    {% if reading_progress %}
+    <div class="progress-grid">
+      {% for item in reading_progress %}
+      <div class="progress-card">
+        <a href="{% if item.book.pdf_file %}{% url 'reader:read' slug=item.book.slug %}{% else %}{% url 'catalog:detail' slug=item.book.slug %}{% endif %}" class="progress-thumb">
+          {% if item.book.cover_image %}<img src="{{ item.book.cover_image.url }}?v={{ item.book.updated_at|date:'U' }}" alt="{{ item.book.title }}">{% endif %}
+        </a>
+        <div class="progress-info">
+          <a href="{% url 'catalog:detail' slug=item.book.slug %}" class="book-title">{{ item.book.title }}</a>
+          <p class="book-author">{% for a in item.book.authors.all %}{{ a.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+          <div class="progress-bar-track"><div class="progress-bar-fill" style="width: {{ item.progress_percent|floatformat:0 }}%;"></div></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px;">
+            <span class="notif-time">{{ item.progress_percent|floatformat:0 }}%</span>
+            {% if item.book.pdf_file %}
+              <a href="{% url 'reader:read' slug=item.book.slug %}" class="btn btn-primary btn-sm" style="height:28px;padding:0 12px;">{{ L.prof_continue }}</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card empty-state" style="padding:26px;"><p class="page-subtitle">{{ L.shelf_empty_reading }}</p></div>
+    {% endif %}
+  </section>
+
+  <!-- Favorites -->
+  <section>
+    <div class="section-header">
+      <h2 class="section-title">{{ L.shelf_favorites }}</h2>
+      <a href="{% url 'bookshelf:index' %}?tab=favorites" class="section-link">{{ L.home_see_all }} &rarr;</a>
+    </div>
+    {% if favorites %}
+    <div class="book-shelf-row">
+      {% for item in favorites %}
+      <a href="{% url 'catalog:detail' slug=item.book.slug %}" class="book-card">
+        <div class="book-card-stage">
+          {% if item.book.cover_image %}<img src="{{ item.book.cover_image.url }}?v={{ item.book.updated_at|date:'U' }}" alt="" aria-hidden="true" class="book-card-aura">{% endif %}
+          <div class="book-cover-wrap">
+            {% if item.book.cover_image %}<img src="{{ item.book.cover_image.url }}?v={{ item.book.updated_at|date:'U' }}" alt="{{ item.book.title }}">{% endif %}
+          </div>
+        </div>
+        <div class="book-body">
+          <h3 class="book-title">{{ item.book.title }}</h3>
+          <p class="book-author">{% for a in item.book.authors.all %}{{ a.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card empty-state" style="padding:26px;"><p class="page-subtitle">{{ L.shelf_empty_fav }}</p></div>
+    {% endif %}
+  </section>
+
+  <!-- Want to Read & Completed -->
+  {% if want_to_read or completed_shelf %}
+  <section class="two-col-grid">
+    <div class="card">
+      <div class="section-header">
+        <h2 class="section-title" style="font-size:18px;">{{ L.shelf_want }}</h2>
+        <a href="{% url 'bookshelf:index' %}?tab=want_to_read" class="section-link">{{ L.home_see_all }} &rarr;</a>
+      </div>
+      <div class="notif-list">
+        {% for item in want_to_read %}
+        <a href="{% url 'catalog:detail' slug=item.book.slug %}" class="notif-item">
+          <span class="notif-title">{{ item.book.title }}</span>
+          <span class="notif-time">{% for a in item.book.authors.all %}{{ a.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+        </a>
+        {% empty %}
+        <p class="page-subtitle">{{ L.shelf_empty_want }}</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-header">
+        <h2 class="section-title" style="font-size:18px;">{{ L.shelf_completed }}</h2>
+        <a href="{% url 'bookshelf:index' %}?tab=completed" class="section-link">{{ L.home_see_all }} &rarr;</a>
+      </div>
+      <div class="notif-list">
+        {% for item in completed_shelf %}
+        <a href="{% url 'catalog:detail' slug=item.book.slug %}" class="notif-item">
+          <span class="notif-title">{{ item.book.title }}</span>
+          <span class="notif-time">{% for a in item.book.authors.all %}{{ a.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+        </a>
+        {% empty %}
+        <p class="page-subtitle">{{ L.shelf_empty_completed }}</p>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+</div>
+
+<!-- TAB 2: Collections -->
+<div class="profile-tab-pane {% if active_tab == 'collections' %}active{% endif %}" data-profile-pane="collections">
+  <div class="section-header">
+    <h2 class="section-title">{{ L.prof_tab_collections }}</h2>
+    <a href="{% url 'bookshelf:index' %}?tab=collections" class="btn btn-primary btn-sm">{{ L.col_create_btn }}</a>
+  </div>
+  {% if collections %}
+  <div class="progress-grid">
+    {% for col in collections %}
+    <a href="{% url 'bookshelf:collection_detail' pk=col.pk %}" class="card" style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <strong style="font-size:16px;">{{ col.name }}</strong>
+        <span class="badge badge-university">{{ col.book_count }} {{ L.unit_books }}</span>
+      </div>
+      <div class="collection-preview-strip">
+        {% for cb in col.collection_books.all|slice:":3" %}
+          {% if cb.book.cover_image %}
+            <img src="{{ cb.book.cover_image.url }}?v={{ cb.book.updated_at|date:'U' }}" alt="{{ cb.book.title }}">
+          {% endif %}
+        {% endfor %}
+      </div>
+      <p class="notif-msg">{{ col.description|default:L.col_default_desc }}</p>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card empty-state"><p class="page-subtitle">{{ L.shelf_empty_collections }}</p></div>
+  {% endif %}
+</div>
+
+<!-- TAB 3: Notes & Quotes -->
+<div class="profile-tab-pane {% if active_tab == 'notes' %}active{% endif %}" data-profile-pane="notes">
+  <div class="section-header">
+    <h2 class="section-title">{{ L.prof_tab_notes }}</h2>
+    <a href="{% url 'annotations:notes_list' %}" class="section-link">{{ L.prof_manage_notes }} &rarr;</a>
+  </div>
+  {% if recent_notes or recent_highlights or recent_bookmarks %}
+  <div class="two-col-grid">
+    <div class="card">
+      <div class="section-header"><h3 class="section-title" style="font-size:17px;">{{ L.reader_notes }}</h3></div>
+      <div class="notif-list">
+        {% for note in recent_notes %}
+        <div class="notif-item">
+          <div class="notif-item-header">
+            <span class="notif-title">{{ note.title }}</span>
+            {% if note.page_number and note.book.pdf_file %}
+              <a href="{% url 'reader:read' slug=note.book.slug %}?page={{ note.page_number }}" class="badge badge-university">{{ L.reader_page }} {{ note.page_number }}</a>
+            {% endif %}
+          </div>
+          <p class="notif-msg">{{ note.content|truncatechars:140 }}</p>
+          <span class="notif-time">{{ note.book.title }}</span>
+        </div>
+        {% empty %}
+        <p class="page-subtitle">{{ L.reader_empty_notes }}</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-header"><h3 class="section-title" style="font-size:17px;">{{ L.reader_highlights }} &amp; {{ L.reader_bookmarks }}</h3></div>
+      <div class="notif-list">
+        {% for hl in recent_highlights %}
+        <div class="notif-item hl-{{ hl.color }}">
+          <div class="notif-item-header">
+            <span class="notif-title">{{ hl.book.title }}</span>
+            {% if hl.book.pdf_file %}
+              <a href="{% url 'reader:read' slug=hl.book.slug %}?page={{ hl.page_number }}" class="badge badge-university">{{ L.reader_page }} {{ hl.page_number }}</a>
+            {% endif %}
+          </div>
+          <p class="side-item-quote">"{{ hl.selected_text|truncatechars:140 }}"</p>
+        </div>
+        {% endfor %}
+        {% for bm in recent_bookmarks %}
+        <div class="notif-item">
+          <div class="notif-item-header">
+            <span class="notif-title">{{ bm.book.title }}</span>
+            {% if bm.book.pdf_file %}
+              <a href="{% url 'reader:read' slug=bm.book.slug %}?page={{ bm.page_number }}" class="badge badge-university">{{ L.reader_page }} {{ bm.page_number }}</a>
+            {% endif %}
+          </div>
+          <p class="notif-msg">{{ bm.label|default:"" }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="card empty-state"><p class="page-subtitle">{{ L.prof_empty_notes }}</p></div>
+  {% endif %}
+</div>
+
+<!-- TAB 4: Loans & Reservations -->
+<div class="profile-tab-pane {% if active_tab == 'loans' %}active{% endif %}" data-profile-pane="loans">
+  <div class="section-header">
+    <h2 class="section-title">{{ L.prof_tab_loans }}</h2>
+    <a href="{% url 'circulation:my_loans' %}" class="section-link">{{ L.prof_manage_loans }} &rarr;</a>
+  </div>
+  {% if active_borrowings or active_reservations %}
+  <div class="two-col-grid">
+    <div class="card">
+      <div class="section-header"><h3 class="section-title" style="font-size:17px;">{{ L.loans_active }}</h3></div>
+      <div class="notif-list">
+        {% for b in active_borrowings %}
+        <div class="notif-item {% if b.status == 'OVERDUE' or b.due_date < now %}overdue-item{% endif %}">
+          <div class="notif-item-header">
+            <a href="{% url 'catalog:detail' slug=b.copy.book.slug %}" class="notif-title">{{ b.copy.book.title }}</a>
+            <span class="badge {% if b.status == 'OVERDUE' or b.due_date < now %}badge-danger{% else %}badge-university{% endif %}">{{ b.get_status_display }}</span>
+          </div>
+          <p class="notif-msg">{{ L.loans_copy }}: {{ b.copy.inventory_number }} &middot; {{ L.loans_due }}: <strong>{{ b.due_date|date:"d.m.Y" }}</strong></p>
+        </div>
+        {% empty %}
+        <p class="page-subtitle">{{ L.loans_empty_active }}</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-header"><h3 class="section-title" style="font-size:17px;">{{ L.loans_reservations }}</h3></div>
+      <div class="notif-list">
+        {% for res in active_reservations %}
+        <div class="notif-item">
+          <div class="notif-item-header">
+            <a href="{% url 'catalog:detail' slug=res.book.slug %}" class="notif-title">{{ res.book.title }}</a>
+            <span class="badge badge-world">{{ res.get_status_display }}</span>
+          </div>
+          <p class="notif-msg">{{ L.loans_expires }}: {{ res.expires_at|date:"d.m.Y" }}</p>
+        </div>
+        {% empty %}
+        <p class="page-subtitle">{{ L.loans_empty_res }}</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="card empty-state"><p class="page-subtitle">{{ L.prof_empty_loans }}</p></div>
+  {% endif %}
+</div>
+
+<!-- TAB 5: Profile Settings Form -->
+<div class="profile-tab-pane {% if active_tab == 'settings' %}active{% endif %}" data-profile-pane="settings">
+  <div class="card" style="max-width:760px;">
+    <div class="section-header">
+      <h2 class="section-title">{{ L.profile_title }}</h2>
+    </div>
+    <form method="post" enctype="multipart/form-data" novalidate style="display:flex;flex-direction:column;gap:18px;">
+      {% csrf_token %}
+
+      <div class="form-grid">
+        <div class="form-field">
+          <label class="form-label" for="{{ form.first_name.id_for_label }}">{{ L.auth_first_name }}</label>
+          {{ form.first_name }}
+          {% for err in form.first_name.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="{{ form.last_name.id_for_label }}">{{ L.auth_last_name }}</label>
+          {{ form.last_name }}
+          {% for err in form.last_name.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="{{ form.department.id_for_label }}">{{ L.auth_department }}</label>
+          {{ form.department }}
+          {% for err in form.department.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="{{ form.reading_goal_books.id_for_label }}">{{ L.profile_reading_goal }}</label>
+          {{ form.reading_goal_books }}
+          {% for err in form.reading_goal_books.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+        </div>
+
+        <div class="form-field full">
+          <label class="form-label" for="{{ form.avatar.id_for_label }}">{{ L.profile_avatar }}</label>
+          {{ form.avatar }}
+          <span class="form-help">{{ L.profile_avatar_help }}</span>
+          {% for err in form.avatar.errors %}<p class="form-error">{{ err }}</p>{% endfor %}
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <a href="{% url 'dashboard:home' %}" class="btn btn-secondary">{{ L.profile_back_home }}</a>
+        <button type="submit" class="btn btn-primary">
+          <i data-lucide="save"></i>
+          <span>{{ L.profile_save }}</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const tabs = document.querySelectorAll("[data-profile-tab]");
+    const panes = document.querySelectorAll("[data-profile-pane]");
+
+    function activateTab(name) {
+      tabs.forEach((t) => t.classList.toggle("active", t.dataset.profileTab === name));
+      panes.forEach((p) => p.classList.toggle("active", p.dataset.profilePane === name));
+    }
+
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => activateTab(tab.dataset.profileTab));
+    });
+
+    document.querySelectorAll("[data-switch-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activateTab(btn.dataset.switchTab);
+        const target = document.querySelector(`[data-profile-pane="${btn.dataset.switchTab}"]`);
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+  });
+</script>
+{% endblock %}

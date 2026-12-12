@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}{{ L.adm_users_title }} — LIBRORA{% endblock %}
+
+{% block content %}
+{% include "dashboard/_admin_subnav.html" %}
+<div class="hero-header">
+  <div>
+    <h1 class="page-title">{{ L.adm_users_title }}</h1>
+    <p class="page-subtitle">{{ L.adm_users_subtitle }}</p>
+  </div>
+</div>
+
+<!-- Create Staff / User -->
+<section class="card">
+  <div class="section-header">
+    <h2 class="section-title"><i data-lucide="user-plus"></i><span>Create Librarian or User Account</span></h2>
+  </div>
+  <form method="post" action="{% url 'dashboard:admin_user_create' %}" style="display:flex;flex-direction:column;gap:12px;">
+    {% csrf_token %}
+    <div class="form-grid">
+      <div class="form-field"><label class="form-label">Username</label>{{ create_form.username }}</div>
+      <div class="form-field"><label class="form-label">Email</label>{{ create_form.email }}</div>
+      <div class="form-field"><label class="form-label">First Name</label>{{ create_form.first_name }}</div>
+      <div class="form-field"><label class="form-label">Last Name</label>{{ create_form.last_name }}</div>
+      <div class="form-field"><label class="form-label">Department</label>{{ create_form.department }}</div>
+      <div class="form-field"><label class="form-label">Role</label>{{ create_form.role }}</div>
+      <div class="form-field"><label class="form-label">Password</label>{{ create_form.password1 }}</div>
+      <div class="form-field"><label class="form-label">Confirm Password</label>{{ create_form.password2 }}</div>
+    </div>
+    <div>
+      <button type="submit" class="btn btn-primary btn-sm">{{ L.adm_create_user }}</button>
+    </div>
+  </form>
+</section>
+
+<!-- Users Table -->
+<section class="card">
+  <form method="get" action="{% url 'dashboard:admin_users' %}" class="filter-row-main" style="margin-bottom:16px;">
+    <input type="search" name="q" value="{{ q }}" class="form-input" style="flex:1;min-width:220px;" placeholder="Search username, email, name, department...">
+    <select name="role" class="form-input" style="max-width:180px;">
+      <option value="">All Roles</option>
+      {% for code, label in role_choices %}
+        <option value="{{ code }}" {% if role_filter == code %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+    {% if q or role_filter %}<a href="{% url 'dashboard:admin_users' %}" class="btn btn-secondary btn-sm">Reset</a>{% endif %}
+  </form>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Department</th>
+          <th>Status</th>
+          <th>Role Assignment</th>
+          <th>Access</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users_list %}
+        <tr>
+          <td>
+            <strong>{{ u.username }}</strong>
+            {% if u.pk == request.user.pk %}<span class="badge badge-university">You</span>{% endif %}
+            <div class="notif-time">{{ u.get_full_name }} &middot; {{ u.email }}</div>
+          </td>
+          <td>{{ u.department|default:"—" }}</td>
+          <td>
+            {% if u.is_active %}
+              <span class="badge badge-world">Active</span>
+            {% else %}
+              <span class="badge badge-danger">Blocked</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if u.pk != request.user.pk %}
+            <form method="post" action="{% url 'dashboard:admin_user_role' pk=u.pk %}" class="inline-action-form">
+              {% csrf_token %}
+              <select name="role" class="form-input form-input-sm">
+                {% for code, label in role_choices %}
+                  <option value="{{ code }}" {% if u.role == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-secondary btn-sm">{{ L.adm_update }}</button>
+            </form>
+            {% else %}
+              <span class="role-pill role-admin">{{ u.get_role_display }}</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if u.pk != request.user.pk %}
+            <form method="post" action="{% url 'dashboard:admin_user_toggle_active' pk=u.pk %}" style="margin:0;">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-secondary btn-sm">
+                {% if u.is_active %}{{ L.adm_deactivate }}{% else %}{{ L.adm_activate }}{% endif %}
+              </button>
+            </form>
+            {% else %}
+              <span class="notif-time">Protected</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px;">No users found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

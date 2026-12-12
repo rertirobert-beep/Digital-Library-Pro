@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load query_tags %}
+
+{% block title %}{{ L.adm_logs_title }} — LIBRORA{% endblock %}
+
+{% block content %}
+{% include "dashboard/_admin_subnav.html" %}
+<div class="hero-header">
+  <div>
+    <h1 class="page-title">{{ L.adm_logs_title }}</h1>
+    <p class="page-subtitle">{{ L.adm_logs_subtitle }}</p>
+  </div>
+</div>
+
+<section class="card">
+  <form method="get" action="{% url 'dashboard:admin_logs' %}" class="filter-row-main" style="margin-bottom:16px;">
+    <input type="search" name="q" value="{{ q }}" class="form-input" style="flex:1;min-width:200px;" placeholder="Search details, model, actor...">
+    <select name="action" class="form-input" style="max-width:200px;">
+      <option value="">All Actions</option>
+      {% for act in distinct_actions %}
+        <option value="{{ act }}" {% if action_filter == act %}selected{% endif %}>{{ act }}</option>
+      {% endfor %}
+    </select>
+    <select name="user" class="form-input" style="max-width:160px;">
+      <option value="">All Users</option>
+      {% for uname in distinct_users %}
+        <option value="{{ uname }}" {% if user_filter == uname %}selected{% endif %}>{{ uname }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+    {% if q or action_filter or user_filter %}<a href="{% url 'dashboard:admin_logs' %}" class="btn btn-secondary btn-sm">Reset</a>{% endif %}
+  </form>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Actor</th>
+          <th>Action</th>
+          <th>Target</th>
+          <th>IP</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td class="notif-time">{{ log.created_at|date:"Y-m-d H:i" }}</td>
+          <td><strong>{{ log.user.username|default:"System" }}</strong></td>
+          <td><span class="badge badge-university">{{ log.action }}</span></td>
+          <td>{{ log.target_model }}{% if log.target_id %} #{{ log.target_id }}{% endif %}</td>
+          <td class="notif-time">{{ log.ip_address|default:"—" }}</td>
+          <td>{{ log.details }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">No activity logs match your filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+  <nav class="pagination-bar" style="margin-top:16px;">
+    {% if page_obj.has_previous %}
+      <a href="?{% query_replace page=page_obj.previous_page_number %}" class="btn btn-secondary btn-sm">{{ L.prev }}</a>
+    {% endif %}
+    <span class="pagination-info"><strong>{{ page_obj.number }}</strong> / <strong>{{ page_obj.paginator.num_pages }}</strong></span>
+    {% if page_obj.has_next %}
+      <a href="?{% query_replace page=page_obj.next_page_number %}" class="btn btn-secondary btn-sm">{{ L.next }}</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

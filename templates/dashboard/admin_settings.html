@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}{{ L.adm_settings_title }} — LIBRORA{% endblock %}
+
+{% block content %}
+{% include "dashboard/_admin_subnav.html" %}
+<div class="hero-header">
+  <div>
+    <h1 class="page-title">{{ L.adm_settings_title }}</h1>
+    <p class="page-subtitle">{{ L.adm_settings_subtitle }}</p>
+  </div>
+</div>
+
+<section class="card">
+  <div class="notif-list">
+    {% for s in settings_list %}
+    <form method="post" action="{% url 'dashboard:admin_settings' %}" class="notif-item" style="gap:10px;">
+      {% csrf_token %}
+      <input type="hidden" name="key" value="{{ s.key }}">
+      <div class="notif-item-header">
+        <div>
+          <span class="notif-title">{{ s.key }}</span>
+          <span class="notif-time"> &middot; {{ s.description }}</span>
+        </div>
+        <span class="notif-time">Updated {{ s.updated_at|date:"M d, Y H:i" }}</span>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <input type="text" name="value" value="{{ s.value }}" class="form-input" style="flex:1;" required>
+        <button type="submit" class="btn btn-primary btn-sm">{{ L.lib_save }}</button>
+      </div>
+    </form>
+    {% empty %}
+    <p class="page-subtitle">No settings configured yet.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

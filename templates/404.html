@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}404 {{ L.err_404_title }} — LIBRORA{% endblock %}
+
+{% block content %}
+<div class="error-shell">
+  <div class="card error-card">
+    <div class="error-code">404</div>
+    <h1 class="page-title" style="font-size:24px;">{{ L.err_404_title }}</h1>
+    <p class="page-subtitle" style="margin-bottom:22px;">{{ L.err_404_desc }}</p>
+    <a href="{% url 'dashboard:home' %}" class="btn btn-primary">
+      <i data-lucide="arrow-left"></i>
+      <span>{{ L.profile_back_home }}</span>
+    </a>
+  </div>
+</div>
+{% endblock %}
+
+{% block auth_content %}
+<div class="card error-card">
+  <div class="error-code">404</div>
+  <h1 class="page-title" style="font-size:24px;">{{ L.err_404_title }}</h1>
+  <p class="page-subtitle" style="margin-bottom:22px;">{{ L.err_404_desc }}</p>
+  <a href="{% url 'accounts:login' %}" class="btn btn-primary">{{ L.auth_sign_in }}</a>
+</div>
+{% endblock %}

@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% load query_tags %}
+
+{% block title %}{{ L.catalog_title }} — LIBRORA{% endblock %}
+
+{% block content %}
+<div class="hero-header">
+  <div>
+    <h1 class="page-title">{{ L.catalog_title }}</h1>
+    <p class="page-subtitle"><strong>{{ total_results }}</strong> {{ L.catalog_titles_count }}</p>
+  </div>
+</div>
+
+<!-- Progressive Disclosure Filter Bar: Search + Sort + Filters Toggle -->
+<section class="catalog-toolbar-wrap">
+  <form method="get" action="{% url 'catalog:list' %}" class="catalog-filter-form">
+    <div class="catalog-toolbar-main">
+      <div class="catalog-search-field">
+        <i data-lucide="search"></i>
+        <input type="search" name="q" value="{{ filters.q }}" class="form-input" placeholder="{{ L.search_placeholder }}" aria-label="{{ L.search_placeholder }}">
+      </div>
+
+      <select name="sort" class="form-input catalog-sort-select" aria-label="{{ L.catalog_sort }}" onchange="this.form.submit()">
+        <option value="newest" {% if filters.sort == "newest" %}selected{% endif %}>{{ L.catalog_sort_newest }}</option>
+        <option value="popular" {% if filters.sort == "popular" %}selected{% endif %}>{{ L.catalog_sort_popular }}</option>
+        <option value="rating" {% if filters.sort == "rating" %}selected{% endif %}>{{ L.catalog_sort_rating }}</option>
+        <option value="title" {% if filters.sort == "title" %}selected{% endif %}>{{ L.catalog_sort_title }}</option>
+      </select>
+
+      <button type="button" class="btn btn-secondary btn-sm filter-toggle-btn" data-filter-toggle aria-expanded="false">
+        <i data-lucide="sliders-horizontal"></i>
+        <span>{{ L.btn_filters }}</span>
+        {% if filters.category or filters.language or filters.source_type or filters.year or filters.available == "1" %}
+          <span class="filter-active-dot" aria-hidden="true"></span>
+        {% endif %}
+      </button>
+
+      <button type="submit" class="btn btn-primary btn-sm">{{ L.catalog_apply }}</button>
+    </div>
+
+    <!-- Collapsible Secondary Filters Panel -->
+    <div class="catalog-filters-drawer" data-filter-drawer hidden>
+      <div class="filter-drawer-grid">
+        <div class="form-field">
+          <label class="form-label" for="filter-category">{{ L.home_categories }}</label>
+          <select id="filter-category" name="category" class="form-input">
+            <option value="">{{ L.catalog_all_categories }}</option>
+            {% for cat in categories %}
+              <option value="{{ cat.slug }}" {% if filters.category == cat.slug %}selected{% endif %}>{{ cat|cat_name:current_lang }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="filter-language">{{ L.catalog_language }}</label>
+          <select id="filter-language" name="language" class="form-input">
+            <option value="">{{ L.catalog_all_languages }}</option>
+            {% for code, label in language_choices %}
+              <option value="{{ code }}" {% if filters.language == code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="filter-source">{{ L.catalog_source }}</label>
+          <select id="filter-source" name="source_type" class="form-input">
+            <option value="">{{ L.catalog_all_sources }}</option>
+            {% for code, label in source_type_choices %}
+              <option value="{{ code }}" {% if filters.source_type == code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="filter-year">{{ L.catalog_year }}</label>
+          <select id="filter-year" name="year" class="form-input">
+            <option value="">{{ L.catalog_any_year }}</option>
+            {% for y in available_years %}
+              <option value="{{ y }}" {% if filters.year == y|stringformat:"s" %}selected{% endif %}>{{ y }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-drawer-footer">
+        <label class="checkbox-label">
+          <input type="checkbox" name="available" value="1" {% if filters.available == "1" %}checked{% endif %}>
+          <span>{{ L.catalog_available_only }}</span>
+        </label>
+
+        <div style="display:flex;gap:8px;align-items:center;">
+          {% if active_filters or filters.sort != "newest" %}
+            <a href="{% url 'catalog:list' %}" class="btn btn-secondary btn-sm">{{ L.catalog_reset }}</a>
+          {% endif %}
+          <button type="submit" class="btn btn-primary btn-sm">{{ L.catalog_apply }}</button>
+        </div>
+      </div>
+    </div>
+
+    {% if active_filters %}
+    <div class="active-filters-row">
+      {% for f in active_filters %}
+        {% if f.param == "q" %}
+          <a href="?{% query_replace q='' page='' %}" class="filter-chip">{{ f.label }} &times;</a>
+        {% elif f.param == "category" %}
+          <a href="?{% query_replace category='' page='' %}" class="filter-chip">{{ f.label }} &times;</a>
+        {% elif f.param == "language" %}
+          <a href="?{% query_replace language='' page='' %}" class="filter-chip">{{ f.label }} &times;</a>
+        {% elif f.param == "source_type" %}
+          <a href="?{% query_replace source_type='' page='' %}" class="filter-chip">{{ f.label }} &times;</a>
+        {% elif f.param == "year" %}
+          <a href="?{% query_replace year='' page='' %}" class="filter-chip">{{ f.label }} &times;</a>
+        {% elif f.param == "available" %}
+          <a href="?{% query_replace available='' page='' %}" class="filter-chip">{{ f.label }} &times;</a>
+        {% endif %}
+      {% endfor %}
+      <a href="{% url 'catalog:list' %}" class="section-link" style="margin-left:4px;">{{ L.catalog_reset }}</a>
+    </div>
+    {% endif %}
+  </form>
+</section>
+
+<!-- Clean Cover-First Book Grid -->
+{% if books %}
+<section class="book-grid">
+  {% for book in books %}
+  <a href="{% url 'catalog:detail' slug=book.slug %}" class="book-card">
+    <div class="book-card-stage">
+      {% if book.cover_image %}
+        <img src="{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}" alt="" aria-hidden="true" class="book-card-aura">
+      {% endif %}
+      <div class="book-cover-wrap">
+        {% if book.cover_image %}
+          <img src="{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}" alt="{{ book.title }}">
+        {% endif %}
+      </div>
+    </div>
+    <div class="book-body">
+      <h2 class="book-title">{{ book.title }}</h2>
+      <p class="book-author">
+        {% for author in book.authors.all %}{{ author.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+      </p>
+    </div>
+  </a>
+  {% endfor %}
+</section>
+
+{% if page_obj.has_other_pages %}
+<nav class="pagination-bar" aria-label="Catalog pagination">
+  {% if page_obj.has_previous %}
+    <a href="?{% query_replace page=page_obj.previous_page_number %}" class="btn btn-secondary btn-sm">
+      <i data-lucide="chevron-left"></i>
+      <span>{{ L.prev }}</span>
+    </a>
+  {% endif %}
+  <span class="pagination-info">
+    <strong>{{ page_obj.number }}</strong> / <strong>{{ page_obj.paginator.num_pages }}</strong>
+  </span>
+  {% if page_obj.has_next %}
+    <a href="?{% query_replace page=page_obj.next_page_number %}" class="btn btn-secondary btn-sm">
+      <span>{{ L.next }}</span>
+      <i data-lucide="chevron-right"></i>
+    </a>
+  {% endif %}
+</nav>
+{% endif %}
+
+{% else %}
+<section class="card empty-state">
+  <i data-lucide="search-x" style="width:40px;height:40px;color:var(--text-muted);margin:0 auto 12px;"></i>
+  <h2 class="page-title" style="font-size:22px;">{{ L.catalog_empty_title }}</h2>
+  <p class="page-subtitle" style="margin-bottom:18px;">{{ L.catalog_empty_desc }}</p>
+  <a href="{% url 'catalog:list' %}" class="btn btn-primary btn-sm">{{ L.catalog_reset }}</a>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const toggleBtn = document.querySelector("[data-filter-toggle]");
+    const drawer = document.querySelector("[data-filter-drawer]");
+    if (toggleBtn && drawer) {
+      toggleBtn.addEventListener("click", function () {
+        const isHidden = drawer.hasAttribute("hidden");
+        if (isHidden) {
+          drawer.removeAttribute("hidden");
+          toggleBtn.setAttribute("aria-expanded", "true");
+        } else {
+          drawer.setAttribute("hidden", "");
+          toggleBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+  });
+</script>
+{% endblock %}

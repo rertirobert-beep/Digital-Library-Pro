@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+{% load query_tags %}
+
+{% block title %}LIBRORA — {{ L.brand_tagline }}{% endblock %}
+
+{% block content %}
+<!-- Minimalist Genre & Format Pill Strip (4 Primary Pills + Expandable Genres) -->
+<div class="ribbon-bar">
+  <nav class="category-ribbon" aria-label="{{ L.home_categories }}">
+    <a href="{% url 'catalog:list' %}" class="ribbon-pill active">
+      <i data-lucide="layout-grid"></i>
+      <span>{{ L.ribbon_all_books }}</span>
+    </a>
+    <a href="{% url 'catalog:list' %}?available=1" class="ribbon-pill">
+      <i data-lucide="headphones"></i>
+      <span>{{ L.ribbon_audio_ready }}</span>
+    </a>
+    <a href="{% url 'catalog:list' %}?source_type=UNIVERSITY" class="ribbon-pill">
+      <i data-lucide="graduation-cap"></i>
+      <span>{{ L.home_university_collection }}</span>
+    </a>
+    <a href="{% url 'catalog:list' %}?source_type=WORLD" class="ribbon-pill">
+      <i data-lucide="globe"></i>
+      <span>{{ L.home_world_literature }}</span>
+    </a>
+  </nav>
+
+  {% if categories %}
+  <details class="popover-menu genres-popover" data-popover>
+    <summary class="ribbon-pill genres-trigger">
+      <span>{{ L.btn_genres }}</span>
+      <i data-lucide="chevron-down" class="chevron-xs"></i>
+    </summary>
+    <div class="popover-panel genres-dropdown-panel">
+      {% for cat in categories %}
+      <a href="{% url 'catalog:list' %}?category={{ cat.slug }}" class="dropdown-item">
+        <span>{{ cat|cat_name:current_lang }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </details>
+  {% endif %}
+</div>
+
+<!-- Light, Focused Hero Spotlight with Cover-Matched Ambient Glow -->
+<section class="ambient-glow-hero hero-compact">
+  {% if spotlight_progress and spotlight_progress.book.cover_image %}
+    <img src="{{ spotlight_progress.book.cover_image.url }}?v={{ spotlight_progress.book.updated_at|date:'U' }}" alt="" aria-hidden="true" class="ambient-glow-backdrop">
+  {% elif top_2026_books and top_2026_books.0.cover_image %}
+    <img src="{{ top_2026_books.0.cover_image.url }}?v={{ top_2026_books.0.updated_at|date:'U' }}" alt="" aria-hidden="true" class="ambient-glow-backdrop">
+  {% endif %}
+  <div class="ambient-glow-vignette" aria-hidden="true"></div>
+
+  <div class="ambient-glow-content editorial-hero-grid">
+    <div>
+      <h1 class="editorial-hero-title">
+        {{ L.home_greeting }}, {{ display_name }}
+      </h1>
+      <p class="editorial-hero-sub">{{ L.brand_tagline }}</p>
+      <a href="{% url 'catalog:list' %}" class="btn btn-primary">
+        <i data-lucide="book-open"></i>
+        <span>{{ L.home_browse_catalog }}</span>
+      </a>
+    </div>
+
+    {% if spotlight_progress %}
+    <div class="spotlight-card">
+      <a href="{% if spotlight_progress.book.pdf_file %}{% url 'reader:read' slug=spotlight_progress.book.slug %}{% else %}{% url 'catalog:detail' slug=spotlight_progress.book.slug %}{% endif %}" class="spotlight-cover">
+        {% if spotlight_progress.book.cover_image %}
+          <img src="{{ spotlight_progress.book.cover_image.url }}?v={{ spotlight_progress.book.updated_at|date:'U' }}" alt="{{ spotlight_progress.book.title }}">
+        {% endif %}
+      </a>
+      <div class="spotlight-meta">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span class="editorial-kicker" style="margin:0;">{{ L.home_continue_reading }}</span>
+          <a href="{% url 'bookshelf:index' %}?tab=recent" class="section-link" style="font-size:12px;">{{ L.home_see_all }} &rarr;</a>
+        </div>
+        <h2 class="book-title" style="font-size:16px;">{{ spotlight_progress.book.title }}</h2>
+        <p class="book-author">
+          {% for author in spotlight_progress.book.authors.all %}{{ author.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+        </p>
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill" style="width: {{ spotlight_progress.progress_percent|floatformat:0 }}%;"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;gap:10px;">
+          <span style="font-size:12px;color:var(--text-secondary);">{{ spotlight_progress.progress_percent|floatformat:0 }}%</span>
+          <a href="{% if spotlight_progress.book.pdf_file %}{% url 'reader:read' slug=spotlight_progress.book.slug %}{% else %}{% url 'catalog:detail' slug=spotlight_progress.book.slug %}{% endif %}" class="btn btn-primary btn-sm">
+            <span>{{ L.prof_continue }}</span>
+          </a>
+        </div>
+      </div>
+    </div>
+    {% elif top_2026_books %}
+    {% with featured=top_2026_books.0 %}
+    <div class="spotlight-card">
+      <a href="{% url 'catalog:detail' slug=featured.slug %}" class="spotlight-cover">
+        {% if featured.cover_image %}<img src="{{ featured.cover_image.url }}?v={{ featured.updated_at|date:'U' }}" alt="{{ featured.title }}">{% endif %}
+      </a>
+      <div class="spotlight-meta">
+        <span class="editorial-kicker" style="margin:0;">{{ L.shelf_top_2026 }}</span>
+        <h2 class="book-title" style="font-size:16px;">{{ featured.title }}</h2>
+        <p class="book-author">{% for author in featured.authors.all %}{{ author.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+        <div style="margin-top:6px;">
+          <a href="{% url 'catalog:detail' slug=featured.slug %}" class="btn btn-primary btn-sm">{{ L.detail_read_online }}</a>
+        </div>
+      </div>
+    </div>
+    {% endwith %}
+    {% endif %}
+  </div>
+</section>
+
+<!-- 1. Recommended for You -->
+{% if recommended_books %}
+<section class="shelf-section">
+  <div class="section-header">
+    <h2 class="section-title">{{ L.shelf_you_may_like }}</h2>
+    <a href="{% url 'catalog:list' %}" class="section-link">{{ L.home_see_all }} &rarr;</a>
+  </div>
+  <div class="book-shelf-row">
+    {% for rec in recommended_books %}
+    <a href="{% url 'catalog:detail' slug=rec.book.slug %}" class="book-card">
+      <div class="book-card-stage">
+        {% if rec.book.cover_image %}
+          <img src="{{ rec.book.cover_image.url }}?v={{ rec.book.updated_at|date:'U' }}" alt="" aria-hidden="true" class="book-card-aura">
+        {% endif %}
+        <div class="book-cover-wrap">
+          {% if rec.book.cover_image %}<img src="{{ rec.book.cover_image.url }}?v={{ rec.book.updated_at|date:'U' }}" alt="{{ rec.book.title }}">{% endif %}
+        </div>
+      </div>
+      <div class="book-body">
+        <h3 class="book-title">{{ rec.book.title }}</h3>
+        <p class="book-author">{% for author in rec.book.authors.all %}{{ author.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- 2. Top Picks 2026 -->
+<section class="shelf-section">
+  <div class="section-header">
+    <h2 class="section-title">{{ L.shelf_top_2026 }}</h2>
+    <a href="{% url 'catalog:list' %}?sort=popular" class="section-link">{{ L.home_see_all }} &rarr;</a>
+  </div>
+  <div class="book-shelf-row">
+    {% for book in top_2026_books %}
+    <a href="{% url 'catalog:detail' slug=book.slug %}" class="book-card">
+      <div class="book-card-stage">
+        {% if book.cover_image %}
+          <img src="{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}" alt="" aria-hidden="true" class="book-card-aura">
+        {% endif %}
+        <div class="book-cover-wrap">
+          <span class="rank-badge">{{ forloop.counter }}</span>
+          {% if book.cover_image %}<img src="{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}" alt="{{ book.title }}">{% endif %}
+        </div>
+      </div>
+      <div class="book-body">
+        <h3 class="book-title">{{ book.title }}</h3>
+        <p class="book-author">{% for author in book.authors.all %}{{ author.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- 3. Winter Reads (World Literature & Classics) -->
+<section class="shelf-section">
+  <div class="section-header">
+    <h2 class="section-title">{{ L.shelf_winter_reads }}</h2>
+    <a href="{% url 'catalog:list' %}?source_type=WORLD" class="section-link">{{ L.home_see_all }} &rarr;</a>
+  </div>
+  <div class="book-shelf-row">
+    {% for book in winter_reads %}
+    <a href="{% url 'catalog:detail' slug=book.slug %}" class="book-card">
+      <div class="book-card-stage">
+        {% if book.cover_image %}
+          <img src="{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}" alt="" aria-hidden="true" class="book-card-aura">
+        {% endif %}
+        <div class="book-cover-wrap">
+          {% if book.cover_image %}<img src="{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}" alt="{{ book.title }}">{% endif %}
+        </div>
+      </div>
+      <div class="book-body">
+        <h3 class="book-title">{{ book.title }}</h3>
+        <p class="book-author">{% for author in book.authors.all %}{{ author.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- 4. New Releases -->
+<section class="shelf-section">
+  <div class="section-header">
+    <h2 class="section-title">{{ L.shelf_new_releases }}</h2>
+    <a href="{% url 'catalog:list' %}?sort=newest" class="section-link">{{ L.home_see_all }} &rarr;</a>
+  </div>
+  <div class="book-shelf-row">
+    {% for book in new_releases %}
+    <a href="{% url 'catalog:detail' slug=book.slug %}" class="book-card">
+      <div class="book-card-stage">
+        {% if book.cover_image %}
+          <img src="{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}" alt="" aria-hidden="true" class="book-card-aura">
+        {% endif %}
+        <div class="book-cover-wrap">
+          {% if book.cover_image %}<img src="{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}" alt="{{ book.title }}">{% endif %}
+        </div>
+      </div>
+      <div class="book-body">
+        <h3 class="book-title">{{ book.title }}</h3>
+        <p class="book-author">{% for author in book.authors.all %}{{ author.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- 5. University Collection -->
+<section class="shelf-section">
+  <div class="section-header">
+    <h2 class="section-title">{{ L.home_university_collection }}</h2>
+    <a href="{% url 'catalog:list' %}?source_type=UNIVERSITY" class="section-link">{{ L.home_see_all }} &rarr;</a>
+  </div>
+  <div class="book-shelf-row">
+    {% for book in university_books %}
+    <a href="{% url 'catalog:detail' slug=book.slug %}" class="book-card">
+      <div class="book-card-stage">
+        {% if book.cover_image %}
+          <img src="{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}" alt="" aria-hidden="true" class="book-card-aura">
+        {% endif %}
+        <div class="book-cover-wrap">
+          {% if book.cover_image %}<img src="{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}" alt="{{ book.title }}">{% endif %}
+        </div>
+      </div>
+      <div class="book-body">
+        <h3 class="book-title">{{ book.title }}</h3>
+        <p class="book-author">{% for author in book.authors.all %}{{ author.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

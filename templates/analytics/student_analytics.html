@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% load query_tags %}
+
+{% block title %}{{ L.analytics_title }} — LIBRORA{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+{% endblock %}
+
+{% block content %}
+<div class="hero-header">
+  <div>
+    <h1 class="page-title">{{ L.analytics_title }}</h1>
+    <p class="page-subtitle">{{ L.analytics_subtitle }}</p>
+  </div>
+  <a href="{% url 'accounts:profile' %}" class="btn btn-secondary btn-sm">{{ L.analytics_adjust_goal }}</a>
+</div>
+
+<!-- KPI Cards -->
+<section class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-top"><span>{{ L.analytics_kpi_completed }}</span><span class="stat-icon emerald"><i data-lucide="award"></i></span></div>
+    <div class="stat-value">{{ completed_count }}</div>
+    <div class="stat-meta">{{ L.analytics_kpi_goal_prefix }} {{ goal_target }} {{ L.analytics_kpi_books_year }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span>{{ L.analytics_kpi_in_progress }}</span><span class="stat-icon amber"><i data-lucide="book-open"></i></span></div>
+    <div class="stat-value">{{ in_progress_count }}</div>
+    <div class="stat-meta">{{ L.analytics_kpi_active_reads }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span>{{ L.analytics_kpi_pages_read }}</span><span class="stat-icon"><i data-lucide="file-text"></i></span></div>
+    <div class="stat-value">{{ total_pages_read }}</div>
+    <div class="stat-meta">{{ L.analytics_kpi_tracked }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span>{{ L.analytics_kpi_reading_time }}</span><span class="stat-icon violet"><i data-lucide="clock"></i></span></div>
+    <div class="stat-value">{{ total_minutes }} {{ L.analytics_unit_min }}</div>
+    <div class="stat-meta">{{ L.analytics_kpi_sessions }}</div>
+  </div>
+</section>
+
+<!-- Goal Progress -->
+<section class="card">
+  <div class="section-header" style="margin-bottom:10px;">
+    <h2 class="section-title"><i data-lucide="target"></i><span>{{ L.analytics_goal }}</span></h2>
+    <strong>{{ completed_count }} / {{ goal_target }} {{ L.unit_books }} ({{ goal_percent }}%)</strong>
+  </div>
+  <div class="progress-bar-track" style="height:10px;">
+    <div class="progress-bar-fill {% if goal_percent >= 100 %}completed{% endif %}" style="width: {{ goal_percent }}%;"></div>
+  </div>
+</section>
+
+<!-- Charts -->
+<section class="two-col-grid">
+  <div class="card">
+    <div class="section-header">
+      <h2 class="section-title"><i data-lucide="bar-chart-3"></i><span>{{ L.analytics_chart_7d }}</span></h2>
+    </div>
+    {% if has_activity_data %}
+      <div class="chart-box"><canvas id="student-activity-chart"></canvas></div>
+    {% else %}
+      <p class="page-subtitle" style="padding:32px 0;text-align:center;">{{ L.analytics_chart_7d_empty }}</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="section-header">
+      <h2 class="section-title"><i data-lucide="pie-chart"></i><span>{{ L.analytics_chart_cats }}</span></h2>
+    </div>
+    {% if has_category_data %}
+      <div class="chart-box"><canvas id="student-category-chart"></canvas></div>
+    {% else %}
+      <p class="page-subtitle" style="padding:32px 0;text-align:center;">{{ L.analytics_chart_cats_empty }}</p>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Per-Book Progress Table -->
+<section class="card">
+  <div class="section-header">
+    <h2 class="section-title"><i data-lucide="list-checks"></i><span>{{ L.analytics_per_book }}</span></h2>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{{ L.analytics_col_book }}</th>
+          <th>{{ L.analytics_col_category }}</th>
+          <th>{{ L.analytics_col_progress }}</th>
+          <th>{{ L.analytics_col_last_read }}</th>
+          <th>{{ L.analytics_col_action }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in progress_list %}
+        <tr>
+          <td><strong>{{ p.book.title }}</strong></td>
+          <td>{{ p.book.category|cat_name:current_lang }}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;min-width:160px;">
+              <div class="progress-bar-track" style="flex:1;">
+                <div class="progress-bar-fill {% if p.is_completed %}completed{% endif %}" style="width: {{ p.progress_percent|floatformat:0 }}%;"></div>
+              </div>
+              <span class="notif-time">{{ p.current_page }}/{{ p.total_pages }} ({{ p.progress_percent|floatformat:0 }}%)</span>
+            </div>
+          </td>
+          <td class="notif-time">{{ p.last_read_at|date:"d.m.Y H:i" }}</td>
+          <td>
+            {% if p.book.pdf_file %}
+              <a href="{% url 'reader:read' slug=p.book.slug %}" class="btn btn-primary btn-sm">{{ L.home_continue_btn }}</a>
+            {% else %}
+              <a href="{% url 'catalog:detail' slug=p.book.slug %}" class="btn btn-secondary btn-sm">{{ L.analytics_view_book }}</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px;">{{ L.analytics_empty_progress }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{{ activity_chart_data|json_script:"student-activity-data" }}
+{{ category_chart_data|json_script:"student-category-data" }}
+{{ L|json_script:"student-analytics-labels" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!window.Chart) return;
+    const textColor = getComputedStyle(document.documentElement).getPropertyValue("--text-secondary").trim() || "#64748b";
+    const labels = JSON.parse(document.getElementById("student-analytics-labels").textContent);
+
+    const actEl = document.getElementById("student-activity-chart");
+    const actData = JSON.parse(document.getElementById("student-activity-data").textContent);
+    if (actEl) {
+      new Chart(actEl, {
+        type: "bar",
+        data: {
+          labels: actData.labels,
+          datasets: [
+            { label: labels.chart_label_minutes || "Minutes", data: actData.minutes, backgroundColor: "rgba(180, 83, 9, 0.78)", borderRadius: 6 },
+            { label: labels.chart_label_pages || "Pages", data: actData.pages, backgroundColor: "rgba(4, 120, 87, 0.78)", borderRadius: 6 },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { ticks: { color: textColor } },
+            y: { beginAtZero: true, ticks: { color: textColor } },
+          },
+          plugins: { legend: { labels: { color: textColor } } },
+        },
+      });
+    }
+
+    const catEl = document.getElementById("student-category-chart");
+    const catData = JSON.parse(document.getElementById("student-category-data").textContent);
+    if (catEl) {
+      new Chart(catEl, {
+        type: "doughnut",
+        data: {
+          labels: catData.labels,
+          datasets: [{
+            data: catData.counts,
+            backgroundColor: ["#b45309", "#047857", "#2563eb", "#7c3aed", "#be123c", "#0891b2"],
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { color: textColor } } },
+        },
+      });
+    }
+  });
+</script>
+{% endblock %}

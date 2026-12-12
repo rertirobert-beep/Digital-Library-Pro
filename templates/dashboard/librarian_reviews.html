@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}{{ L.lib_reviews_title }} — LIBRORA{% endblock %}
+
+{% block content %}
+{% include "dashboard/_librarian_subnav.html" %}
+<div class="hero-header">
+  <div>
+    <h1 class="page-title">{{ L.lib_reviews_title }}</h1>
+    <p class="page-subtitle">{{ L.lib_reviews_subtitle }}</p>
+  </div>
+</div>
+
+<section class="card">
+  <div class="notif-list">
+    {% for rev in reviews %}
+    <article class="notif-item">
+      <div class="notif-item-header">
+        <div>
+          <span class="notif-title">{{ rev.book.title }}</span>
+          <span class="notif-time"> &middot; by {{ rev.user.username }} &middot; {{ rev.rating }}/5 &#9733;</span>
+        </div>
+        <form method="post" action="{% url 'dashboard:librarian_review_delete' pk=rev.pk %}" style="margin:0;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-secondary btn-sm">{{ L.lib_remove_review }}</button>
+        </form>
+      </div>
+      <p class="notif-msg">{{ rev.comment|default:"(No comment text)" }}</p>
+    </article>
+    {% empty %}
+    <p class="page-subtitle">No reviews to moderate.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

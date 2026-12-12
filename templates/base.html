@@ -1,0 +1,272 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="{{ current_lang|default:'ru' }}" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>{% block title %}LIBRORA — {{ L.brand_tagline }}{% endblock %}</title>
+  <script>
+    (function () {
+      var saved = localStorage.getItem("librora-theme");
+      if (saved === "light" || saved === "dark") {
+        document.documentElement.setAttribute("data-theme", saved);
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/librora.css' %}?v=clean19">
+  <script src="https://unpkg.com/lucide@latest" defer></script>
+  <script src="{% static 'js/theme.js' %}" defer></script>
+  <script src="{% static 'js/voice.js' %}" defer></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  {% if request.user.is_authenticated %}
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <a href="{% url 'dashboard:home' %}" class="header-brand">
+          <span class="brand-mark">L</span>
+          <span class="brand-wordmark">LIBRORA</span>
+        </a>
+
+        <nav class="header-core-nav desktop-only" aria-label="Primary navigation">
+          <a href="{% url 'dashboard:home' %}" class="top-nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}">{{ L.nav_home }}</a>
+          <a href="{% url 'catalog:list' %}" class="top-nav-link {% if request.resolver_match.app_name == 'catalog' %}active{% endif %}">{{ L.nav_catalog }}</a>
+          <a href="{% url 'bookshelf:index' %}" class="top-nav-link {% if request.resolver_match.app_name == 'bookshelf' %}active{% endif %}">{{ L.nav_bookshelf }}</a>
+        </nav>
+      </div>
+
+      <form method="get" action="{% url 'catalog:list' %}" class="header-search" role="search" data-voice-form>
+        <i data-lucide="search"></i>
+        <input type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="{{ L.search_placeholder }}" aria-label="{{ L.search_placeholder }}" data-voice-input>
+        <button
+          type="button"
+          class="voice-mic-btn"
+          data-voice-btn
+          data-lang="{{ current_lang|default:'ru' }}"
+          data-listening-text="{{ L.voice_listening }}"
+          data-unsupported-text="{{ L.voice_unsupported }}"
+          title="{{ L.voice_search_title }}"
+          aria-label="{{ L.voice_search_title }}"
+        >
+          <i data-lucide="mic"></i>
+        </button>
+      </form>
+
+      <div class="header-actions">
+        <a href="{% url 'notifications:list' %}" class="notif-pill" title="{{ L.nav_notifications }}" aria-label="{{ L.nav_notifications }}">
+          <i data-lucide="bell"></i>
+          {% if unread_notifications_count %}<span class="notif-count">{{ unread_notifications_count }}</span>{% endif %}
+        </a>
+
+        <details class="popover-menu desktop-only" data-popover>
+          <summary class="user-chip" aria-label="{{ L.nav_profile }}">
+            <span class="avatar-circle">
+              {% if request.user.avatar %}
+                <img src="{{ request.user.avatar.url }}" alt="{{ request.user.username }}">
+              {% else %}
+                {{ display_name|slice:":1"|upper }}
+              {% endif %}
+            </span>
+            <span class="user-chip-name">{{ display_name }}</span>
+            <i data-lucide="chevron-down" class="chevron-xs"></i>
+          </summary>
+
+          <div class="popover-panel user-dropdown-panel">
+            <div class="dropdown-user-meta">
+              <strong>{{ display_full_name }}</strong>
+              <span>@{{ request.user.username }}</span>
+            </div>
+
+            <div class="dropdown-group">
+              <a href="{% url 'accounts:profile' %}" class="dropdown-item {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+                <i data-lucide="user"></i>
+                <span>{{ L.nav_profile }}</span>
+              </a>
+              <a href="{% url 'annotations:notes_list' %}" class="dropdown-item {% if request.resolver_match.app_name == 'annotations' %}active{% endif %}">
+                <i data-lucide="notebook-pen"></i>
+                <span>{{ L.nav_notes }}</span>
+              </a>
+              <a href="{% url 'circulation:my_loans' %}" class="dropdown-item {% if request.resolver_match.app_name == 'circulation' %}active{% endif %}">
+                <i data-lucide="book-up"></i>
+                <span>{{ L.nav_loans }}</span>
+              </a>
+              <a href="{% url 'analytics:student' %}" class="dropdown-item {% if request.resolver_match.app_name == 'analytics' and request.resolver_match.url_name == 'student' %}active{% endif %}">
+                <i data-lucide="bar-chart-3"></i>
+                <span>{{ L.nav_analytics }}</span>
+              </a>
+            </div>
+
+            {% if current_role == "LIBRARIAN" or current_role == "ADMIN" or request.user.is_superuser %}
+            <div class="dropdown-divider"></div>
+            <div class="dropdown-group">
+              <a href="{% url 'dashboard:librarian_book_create' %}" class="dropdown-item">
+                <i data-lucide="plus-circle"></i>
+                <span>{{ L.nav_add_book_short }}</span>
+              </a>
+              <a href="{% url 'dashboard:librarian' %}" class="dropdown-item {% if 'librarian' in request.resolver_match.url_name %}active{% endif %}">
+                <i data-lucide="library"></i>
+                <span>{{ L.nav_librarian }}</span>
+              </a>
+              {% if current_role == "ADMIN" or request.user.is_superuser %}
+              <a href="{% url 'dashboard:admin_zone' %}" class="dropdown-item {% if 'admin_' in request.resolver_match.url_name %}active{% endif %}">
+                <i data-lucide="shield"></i>
+                <span>{{ L.nav_admin }}</span>
+              </a>
+              {% endif %}
+            </div>
+            {% endif %}
+
+            <div class="dropdown-divider"></div>
+            <div class="dropdown-controls-row">
+              <div class="lang-switcher" role="group" aria-label="Language">
+                <a href="{% url 'core:set_language' lang='kk' %}" class="lang-pill {% if current_lang == 'kk' %}active{% endif %}">ҚАЗ</a>
+                <a href="{% url 'core:set_language' lang='ru' %}" class="lang-pill {% if current_lang == 'ru' %}active{% endif %}">РУС</a>
+                <a href="{% url 'core:set_language' lang='en' %}" class="lang-pill {% if current_lang == 'en' %}active{% endif %}">ENG</a>
+              </div>
+
+              <button type="button" class="icon-btn" data-theme-toggle data-label-light="{{ L.theme_light }}" data-label-dark="{{ L.theme_dark }}" title="{{ L.menu_theme }}">
+                <i data-lucide="sun-moon"></i>
+              </button>
+            </div>
+
+            <div class="dropdown-divider"></div>
+            <form method="post" action="{% url 'accounts:logout' %}" style="margin:0;">
+              {% csrf_token %}
+              <button type="submit" class="dropdown-item dropdown-item-danger">
+                <i data-lucide="log-out"></i>
+                <span>{{ L.nav_logout }}</span>
+              </button>
+            </form>
+          </div>
+        </details>
+
+        <button type="button" class="icon-btn mobile-menu-btn" data-mobile-menu aria-label="Menu">
+          <i data-lucide="menu"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Slide-Down Drawer -->
+    <div class="mobile-drawer" data-mobile-drawer>
+      <form method="get" action="{% url 'catalog:list' %}" class="mobile-search-bar" data-voice-form>
+        <i data-lucide="search"></i>
+        <input type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="{{ L.search_placeholder }}" data-voice-input>
+        <button
+          type="button"
+          class="voice-mic-btn"
+          data-voice-btn
+          data-lang="{{ current_lang|default:'ru' }}"
+          data-listening-text="{{ L.voice_listening }}"
+          data-unsupported-text="{{ L.voice_unsupported }}"
+          title="{{ L.voice_search_title }}"
+        >
+          <i data-lucide="mic"></i>
+        </button>
+      </form>
+
+      <div class="mobile-nav-grid">
+        <a href="{% url 'dashboard:home' %}" class="mobile-nav-item {% if request.resolver_match.url_name == 'home' %}active{% endif %}">{{ L.nav_home }}</a>
+        <a href="{% url 'catalog:list' %}" class="mobile-nav-item {% if request.resolver_match.app_name == 'catalog' %}active{% endif %}">{{ L.nav_catalog }}</a>
+        <a href="{% url 'bookshelf:index' %}" class="mobile-nav-item {% if request.resolver_match.app_name == 'bookshelf' %}active{% endif %}">{{ L.nav_bookshelf }}</a>
+        <a href="{% url 'annotations:notes_list' %}" class="mobile-nav-item {% if request.resolver_match.app_name == 'annotations' %}active{% endif %}">{{ L.nav_notes }}</a>
+        <a href="{% url 'circulation:my_loans' %}" class="mobile-nav-item {% if request.resolver_match.app_name == 'circulation' %}active{% endif %}">{{ L.nav_loans }}</a>
+        <a href="{% url 'analytics:student' %}" class="mobile-nav-item {% if request.resolver_match.app_name == 'analytics' and request.resolver_match.url_name == 'student' %}active{% endif %}">{{ L.nav_analytics }}</a>
+        <a href="{% url 'accounts:profile' %}" class="mobile-nav-item {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">{{ L.nav_profile }}</a>
+        {% if current_role == "LIBRARIAN" or current_role == "ADMIN" or request.user.is_superuser %}
+          <a href="{% url 'dashboard:librarian_book_create' %}" class="mobile-nav-item mobile-nav-accent">{{ L.nav_add_book_short }}</a>
+          <a href="{% url 'dashboard:librarian' %}" class="mobile-nav-item">{{ L.nav_librarian }}</a>
+        {% endif %}
+        {% if current_role == "ADMIN" or request.user.is_superuser %}
+          <a href="{% url 'dashboard:admin_zone' %}" class="mobile-nav-item">{{ L.nav_admin }}</a>
+        {% endif %}
+      </div>
+
+      <div class="mobile-drawer-footer">
+        <div class="lang-switcher" role="group" aria-label="Language">
+          <a href="{% url 'core:set_language' lang='kk' %}" class="lang-pill {% if current_lang == 'kk' %}active{% endif %}">ҚАЗ</a>
+          <a href="{% url 'core:set_language' lang='ru' %}" class="lang-pill {% if current_lang == 'ru' %}active{% endif %}">РУС</a>
+          <a href="{% url 'core:set_language' lang='en' %}" class="lang-pill {% if current_lang == 'en' %}active{% endif %}">ENG</a>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" class="icon-btn" data-theme-toggle data-label-light="{{ L.theme_light }}" data-label-dark="{{ L.theme_dark }}">
+            <i data-lucide="sun-moon"></i>
+          </button>
+          <form method="post" action="{% url 'accounts:logout' %}" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="icon-btn" title="{{ L.nav_logout }}">
+              <i data-lucide="log-out"></i>
+              <span>{{ L.nav_logout }}</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-content">
+    {% if messages %}
+    <div class="messages-stack">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags|default:'info' }}">
+        <i data-lucide="info"></i>
+        <span>{{ message }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+  {% else %}
+  <div class="auth-split-shell">
+    <section class="auth-editorial-panel">
+      <div class="header-brand">
+        <span class="brand-mark">L</span>
+        <span class="brand-wordmark" style="color:#fafaf9;">LIBRORA</span>
+      </div>
+      <div>
+        <div class="editorial-kicker" style="color:rgba(255,255,255,0.65);">{{ L.brand_tagline }}</div>
+        <h2 class="auth-editorial-quote">{{ L.auth_editorial_quote }}</h2>
+        <p class="auth-editorial-desc">{{ L.auth_editorial_desc }}</p>
+      </div>
+      <div style="font-size:12px;color:rgba(250,250,249,0.55);">
+        LIBRORA Enterprise &middot; {{ L.brand_tagline }}
+      </div>
+    </section>
+
+    <section class="auth-form-panel">
+      <div class="auth-top-controls">
+        <div class="lang-switcher" role="group" aria-label="Language">
+          <a href="{% url 'core:set_language' lang='kk' %}" class="lang-pill {% if current_lang == 'kk' %}active{% endif %}">ҚАЗ</a>
+          <a href="{% url 'core:set_language' lang='ru' %}" class="lang-pill {% if current_lang == 'ru' %}active{% endif %}">РУС</a>
+          <a href="{% url 'core:set_language' lang='en' %}" class="lang-pill {% if current_lang == 'en' %}active{% endif %}">ENG</a>
+        </div>
+        <button type="button" class="icon-btn" data-theme-toggle data-label-light="{{ L.theme_light }}" data-label-dark="{{ L.theme_dark }}">
+          <i data-lucide="sun-moon"></i>
+        </button>
+      </div>
+
+      {% if messages %}
+      <div class="messages-stack" style="width:100%;max-width:430px;margin-bottom:16px;">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }}">
+          <i data-lucide="info"></i>
+          <span>{{ message }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% block auth_content %}{% endblock %}
+    </section>
+  </div>
+  {% endif %}
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

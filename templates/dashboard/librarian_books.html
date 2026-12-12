@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}{{ L.lib_books_title }} — LIBRORA{% endblock %}
+
+{% block content %}
+{% include "dashboard/_librarian_subnav.html" %}
+<div class="hero-header">
+  <div>
+    <h1 class="page-title">{{ L.lib_books_title }}</h1>
+    <p class="page-subtitle">{{ L.lib_books_subtitle }}</p>
+  </div>
+  <a href="{% url 'dashboard:librarian_book_create' %}" class="btn btn-primary btn-sm">
+    <i data-lucide="plus"></i>
+    <span>{{ L.lib_add_book }}</span>
+  </a>
+</div>
+
+<section class="card">
+  <form method="get" action="{% url 'dashboard:librarian_books' %}" class="filter-row-main" style="margin-bottom:16px;">
+    <div class="form-field" style="flex:1;min-width:240px;">
+      <input type="search" name="q" value="{{ q }}" class="form-input" placeholder="Search by title, ISBN, or author...">
+    </div>
+    <button type="submit" class="btn btn-primary btn-sm">{{ L.lib_search }}</button>
+    {% if q %}<a href="{% url 'dashboard:librarian_books' %}" class="btn btn-secondary btn-sm">{{ L.catalog_reset }}</a>{% endif %}
+  </form>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Book</th>
+          <th>Category</th>
+          <th>Lang / Source</th>
+          <th>Copies</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for book in books %}
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:12px;">
+              {% if book.cover_image %}
+                <img src="{{ book.cover_image.url }}" alt="" style="width:36px;height:52px;object-fit:cover;border-radius:4px;">
+              {% endif %}
+              <div>
+                <a href="{% url 'catalog:detail' slug=book.slug %}" style="font-weight:600;color:var(--brand-text);">{{ book.title }}</a>
+                <div class="notif-time">{{ book.isbn|default:"No ISBN" }} &middot; {{ book.publication_year|default:"—" }}</div>
+              </div>
+            </div>
+          </td>
+          <td>{{ book.category.name }}</td>
+          <td>
+            <span class="badge badge-lang">{{ book.language }}</span>
+            <span class="badge {% if book.source_type == 'UNIVERSITY' %}badge-university{% else %}badge-world{% endif %}">{{ book.source_type }}</span>
+          </td>
+          <td>{{ book.copies_available }} / {{ book.copies_total }}</td>
+          <td>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <a href="{% url 'dashboard:librarian_book_edit' pk=book.pk %}" class="btn btn-secondary btn-sm">{{ L.lib_edit }}</a>
+              <form method="post" action="{% url 'dashboard:librarian_book_delete' pk=book.pk %}" style="margin:0;" onsubmit="return confirm('Delete?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-secondary btn-sm">{{ L.lib_delete }}</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">No books found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

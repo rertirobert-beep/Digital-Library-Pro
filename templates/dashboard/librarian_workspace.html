@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}{{ L.lib_ws_title }} — LIBRORA{% endblock %}
+
+{% block content %}
+{% include "dashboard/_librarian_subnav.html" %}
+<div class="hero-header">
+  <div>
+    <h1 class="page-title">{{ L.lib_ws_title }}</h1>
+    <p class="page-subtitle">{{ L.lib_ws_subtitle }}</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a href="{% url 'dashboard:librarian_book_create' %}" class="btn btn-primary btn-sm">
+      <i data-lucide="plus"></i>
+      <span>{{ L.lib_add_book }}</span>
+    </a>
+    <a href="{% url 'dashboard:librarian_circulation' %}" class="btn btn-secondary btn-sm">
+      <i data-lucide="repeat"></i>
+      <span>{{ L.lib_circ_desk }}</span>
+    </a>
+  </div>
+</div>
+
+<section class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));">
+  <div class="stat-card">
+    <div class="stat-top"><span>Total Books</span><span class="stat-icon"><i data-lucide="book-open"></i></span></div>
+    <div class="stat-value">{{ total_books }}</div>
+    <div class="stat-meta"><a href="{% url 'dashboard:librarian_books' %}" style="color:var(--brand-text);">Manage catalog &rarr;</a></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span>Physical Copies</span><span class="stat-icon emerald"><i data-lucide="copy"></i></span></div>
+    <div class="stat-value">{{ total_copies }}</div>
+    <div class="stat-meta">{{ available_copies }} available on shelves</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span>Active Borrowings</span><span class="stat-icon amber"><i data-lucide="book-up"></i></span></div>
+    <div class="stat-value">{{ active_borrowings }}</div>
+    <div class="stat-meta">{{ overdue_borrowings }} overdue</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span>Open Reservations</span><span class="stat-icon violet"><i data-lucide="calendar-clock"></i></span></div>
+    <div class="stat-value">{{ pending_reservations }}</div>
+    <div class="stat-meta"><a href="{% url 'dashboard:librarian_circulation' %}" style="color:var(--brand-text);">Process holds &rarr;</a></div>
+  </div>
+</section>
+
+<section class="two-col-grid">
+  <div class="card">
+    <div class="section-header">
+      <h2 class="section-title"><i data-lucide="clipboard-list"></i><span>{{ L.lib_recent_loans }}</span></h2>
+      <a href="{% url 'dashboard:librarian_circulation' %}" class="btn btn-secondary btn-sm">View Desk</a>
+    </div>
+    <div class="notif-list">
+      {% for b in recent_borrowings %}
+      <div class="notif-item">
+        <div class="notif-item-header">
+          <span class="notif-title">{{ b.copy.book.title }} ({{ b.copy.inventory_number }})</span>
+          <span class="badge {% if b.status == 'RETURNED' %}badge-world{% elif b.status == 'OVERDUE' or b.due_date < now %}badge-danger{% else %}badge-university{% endif %}">
+            {{ b.get_status_display }}
+          </span>
+        </div>
+        <p class="notif-msg">Borrower: <strong>{{ b.user.username }}</strong> &middot; Due: {{ b.due_date|date:"M d, Y" }}</p>
+      </div>
+      {% empty %}
+      <p class="page-subtitle">No borrowing records yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-header">
+      <h2 class="section-title"><i data-lucide="calendar-clock"></i><span>{{ L.lib_recent_res }}</span></h2>
+      <a href="{% url 'dashboard:librarian_circulation' %}" class="btn btn-secondary btn-sm">Manage</a>
+    </div>
+    <div class="notif-list">
+      {% for r in recent_reservations %}
+      <div class="notif-item">
+        <div class="notif-item-header">
+          <span class="notif-title">{{ r.book.title }}</span>
+          <span class="badge badge-university">{{ r.get_status_display }}</span>
+        </div>
+        <p class="notif-msg">User: <strong>{{ r.user.username }}</strong> &middot; Expires: {{ r.expires_at|date:"M d, Y" }}</p>
+      </div>
+      {% empty %}
+      <p class="page-subtitle">No reservations yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

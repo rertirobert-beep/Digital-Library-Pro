@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}{{ L.loans_title }} — LIBRORA{% endblock %}
+
+{% block content %}
+<div class="hero-header">
+  <div>
+    <h1 class="page-title">{{ L.loans_title }}</h1>
+    <p class="page-subtitle">{{ L.loans_subtitle }}</p>
+  </div>
+  <a href="{% url 'catalog:list' %}" class="btn btn-primary btn-sm">
+    <i data-lucide="book-open"></i>
+    <span>{{ L.home_browse_catalog }}</span>
+  </a>
+</div>
+
+<!-- Active Borrowings -->
+<section class="card">
+  <div class="section-header">
+    <h2 class="section-title">
+      <i data-lucide="book-up"></i>
+      <span>{{ L.loans_active }} ({{ active_borrowings|length }})</span>
+    </h2>
+  </div>
+  <div class="notif-list">
+    {% for b in active_borrowings %}
+    <article class="notif-item {% if b.status == 'OVERDUE' or b.due_date < now %}overdue-item{% endif %}">
+      <div class="notif-item-header">
+        <a href="{% url 'catalog:detail' slug=b.copy.book.slug %}" class="notif-title">{{ b.copy.book.title }}</a>
+        {% if b.status == 'OVERDUE' or b.due_date < now %}
+          <span class="badge badge-danger">{{ L.loans_overdue }}</span>
+        {% else %}
+          <span class="badge badge-university">{{ b.get_status_display }}</span>
+        {% endif %}
+      </div>
+      <p class="notif-msg">
+        {{ L.loans_copy }}: <strong>{{ b.copy.inventory_number }}</strong> ({{ b.copy.shelf_location|default:"—" }})
+        &middot; {{ L.loans_borrowed_at }}: {{ b.borrowed_at|date:"d.m.Y" }}
+        &middot; {{ L.loans_due }}: <strong>{{ b.due_date|date:"d.m.Y" }}</strong>
+      </p>
+    </article>
+    {% empty %}
+    <p class="page-subtitle">{{ L.loans_empty_active }}</p>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Reservations -->
+<section class="card">
+  <div class="section-header">
+    <h2 class="section-title">
+      <i data-lucide="calendar-clock"></i>
+      <span>{{ L.loans_reservations }} ({{ reservations|length }})</span>
+    </h2>
+  </div>
+  <div class="notif-list">
+    {% for res in reservations %}
+    <article class="notif-item">
+      <div class="notif-item-header">
+        <a href="{% url 'catalog:detail' slug=res.book.slug %}" class="notif-title">{{ res.book.title }}</a>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="badge {% if res.status == 'CONFIRMED' or res.status == 'FULFILLED' %}badge-world{% elif res.status == 'CANCELLED' %}badge-lang{% else %}badge-university{% endif %}">
+            {{ res.get_status_display }}
+          </span>
+          {% if res.status == "PENDING" %}
+          <form method="post" action="{% url 'circulation:cancel_reservation' pk=res.pk %}" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-secondary btn-sm">{{ L.loans_cancel }}</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      <p class="notif-msg">
+        {% if res.copy %}{{ L.loans_copy }}: <strong>{{ res.copy.inventory_number }}</strong> &middot; {% endif %}
+        {{ L.loans_reserved_at }}: {{ res.reserved_at|date:"d.m.Y" }} &middot; {{ L.loans_expires }}: {{ res.expires_at|date:"d.m.Y" }}
+      </p>
+    </article>
+    {% empty %}
+    <p class="page-subtitle">{{ L.loans_empty_res }}</p>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Borrowing History -->
+<section class="card">
+  <div class="section-header">
+    <h2 class="section-title">
+      <i data-lucide="history"></i>
+      <span>{{ L.loans_history }} ({{ borrowing_history|length }})</span>
+    </h2>
+  </div>
+  <div class="notif-list">
+    {% for b in borrowing_history %}
+    <article class="notif-item">
+      <div class="notif-item-header">
+        <a href="{% url 'catalog:detail' slug=b.copy.book.slug %}" class="notif-title">{{ b.copy.book.title }}</a>
+        <span class="badge badge-world">{{ L.loans_returned }}</span>
+      </div>
+      <p class="notif-msg">
+        {{ L.loans_copy }}: {{ b.copy.inventory_number }} &middot; {{ L.loans_borrowed_at }}: {{ b.borrowed_at|date:"d.m.Y" }}
+        {% if b.returned_at %} &middot; {{ L.loans_returned }}: {{ b.returned_at|date:"d.m.Y" }}{% endif %}
+      </p>
+    </article>
+    {% empty %}
+    <p class="page-subtitle">{{ L.loans_empty_history }}</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}{{ L.analytics_system_title }} — LIBRORA{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+{% endblock %}
+
+{% block content %}
+{% include "dashboard/_librarian_subnav.html" %}
+<div class="hero-header">
+  <div>
+    <h1 class="page-title">{{ L.analytics_system_title }}</h1>
+    <p class="page-subtitle">{{ L.analytics_system_subtitle }}</p>
+  </div>
+  <span class="role-pill role-librarian">{{ L.analytics_system_badge }}</span>
+</div>
+
+<!-- KPI Cards -->
+<section class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));">
+  <div class="stat-card">
+    <div class="stat-top"><span>{{ L.sys_kpi_users }}</span><span class="stat-icon"><i data-lucide="users"></i></span></div>
+    <div class="stat-value">{{ total_users }}</div>
+    <div class="stat-meta">{{ active_readers_count }} {{ L.sys_kpi_active_readers }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span>{{ L.sys_kpi_catalog }}</span><span class="stat-icon emerald"><i data-lucide="book-open"></i></span></div>
+    <div class="stat-value">{{ total_books }}</div>
+    <div class="stat-meta">{{ total_copies }} {{ L.sys_kpi_phys_copies }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span>{{ L.sys_kpi_active_loans }}</span><span class="stat-icon amber"><i data-lucide="repeat"></i></span></div>
+    <div class="stat-value">{{ active_borrowings_count }}</div>
+    <div class="stat-meta">{{ overdue_borrowings_count }} {{ L.sys_kpi_overdue }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span>{{ L.sys_kpi_completed_reads }}</span><span class="stat-icon violet"><i data-lucide="award"></i></span></div>
+    <div class="stat-value">{{ total_completed_reads }}</div>
+    <div class="stat-meta">{{ L.sys_kpi_finished_digital }}</div>
+  </div>
+</section>
+
+<!-- Charts Row 1 -->
+<section class="two-col-grid">
+  <div class="card">
+    <div class="section-header">
+      <h2 class="section-title"><i data-lucide="bar-chart-3"></i><span>{{ L.sys_chart_popular }}</span></h2>
+    </div>
+    {% if has_popular_data %}
+      <div class="chart-box"><canvas id="system-popular-chart"></canvas></div>
+    {% else %}
+      <p class="page-subtitle" style="padding:32px 0;text-align:center;">{{ L.sys_chart_popular_empty }}</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="section-header">
+      <h2 class="section-title"><i data-lucide="pie-chart"></i><span>{{ L.analytics_chart_cats }}</span></h2>
+    </div>
+    {% if has_category_dist_data %}
+      <div class="chart-box"><canvas id="system-category-chart"></canvas></div>
+    {% else %}
+      <p class="page-subtitle" style="padding:32px 0;text-align:center;">{{ L.analytics_chart_cats_empty }}</p>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Chart Row 2 -->
+<section class="card">
+  <div class="section-header">
+    <h2 class="section-title"><i data-lucide="trending-up"></i><span>{{ L.sys_chart_monthly }}</span></h2>
+  </div>
+  {% if has_monthly_data %}
+    <div class="chart-box"><canvas id="system-monthly-chart"></canvas></div>
+  {% else %}
+    <p class="page-subtitle" style="padding:32px 0;text-align:center;">{{ L.sys_chart_monthly_empty }}</p>
+  {% endif %}
+</section>
+
+{{ popular_chart_data|json_script:"system-popular-data" }}
+{{ category_dist_chart_data|json_script:"system-category-data" }}
+{{ monthly_chart_data|json_script:"system-monthly-data" }}
+{{ L|json_script:"system-analytics-labels" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!window.Chart) return;
+    const textColor = getComputedStyle(document.documentElement).getPropertyValue("--text-secondary").trim() || "#64748b";
+    const labels = JSON.parse(document.getElementById("system-analytics-labels").textContent);
+
+    const popEl = document.getElementById("system-popular-chart");
+    const popData = JSON.parse(document.getElementById("system-popular-data").textContent);
+    if (popEl) {
+      new Chart(popEl, {
+        type: "bar",
+        data: {
+          labels: popData.labels,
+          datasets: [
+            { label: labels.chart_label_views || "Views", data: popData.views, backgroundColor: "rgba(180, 83, 9, 0.78)", borderRadius: 6 },
+            { label: labels.chart_label_borrowings || "Borrowings", data: popData.borrowings, backgroundColor: "rgba(4, 120, 87, 0.8)", borderRadius: 6 },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { ticks: { color: textColor } },
+            y: { beginAtZero: true, ticks: { color: textColor } },
+          },
+          plugins: { legend: { labels: { color: textColor } } },
+        },
+      });
+    }
+
+    const catEl = document.getElementById("system-category-chart");
+    const catData = JSON.parse(document.getElementById("system-category-data").textContent);
+    if (catEl) {
+      new Chart(catEl, {
+        type: "doughnut",
+        data: {
+          labels: catData.labels,
+          datasets: [{
+            data: catData.books,
+            backgroundColor: ["#b45309", "#047857", "#2563eb", "#7c3aed", "#be123c", "#0891b2"],
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { color: textColor } } },
+        },
+      });
+    }
+
+    const monEl = document.getElementById("system-monthly-chart");
+    const monData = JSON.parse(document.getElementById("system-monthly-data").textContent);
+    if (monEl) {
+      new Chart(monEl, {
+        type: "line",
+        data: {
+          labels: monData.labels,
+          datasets: [{
+            label: labels.chart_label_borrowings || "Borrowings",
+            data: monData.counts,
+            borderColor: "#b45309",
+            backgroundColor: "rgba(180, 83, 9, 0.16)",
+            fill: true,
+            tension: 0.3,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { ticks: { color: textColor } },
+            y: { beginAtZero: true, ticks: { precision: 0, color: textColor } },
+          },
+          plugins: { legend: { labels: { color: textColor } } },
+        },
+      });
+    }
+  });
+</script>
+{% endblock %}

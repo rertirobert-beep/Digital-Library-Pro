@@ -1,0 +1,9 @@
+<nav class="staff-subnav" aria-label="Librarian navigation">
+  <a href="{% url 'dashboard:librarian' %}" class="staff-tab {% if request.resolver_match.url_name == 'librarian' %}active{% endif %}">{{ L.staff_desk }}</a>
+  <a href="{% url 'dashboard:librarian_books' %}" class="staff-tab {% if 'librarian_book' in request.resolver_match.url_name %}active{% endif %}">{{ L.staff_books }}</a>
+  <a href="{% url 'dashboard:librarian_circulation' %}" class="staff-tab {% if request.resolver_match.url_name == 'librarian_circulation' %}active{% endif %}">{{ L.staff_circulation }}</a>
+  <a href="{% url 'dashboard:librarian_copies' %}" class="staff-tab {% if request.resolver_match.url_name == 'librarian_copies' %}active{% endif %}">{{ L.staff_copies }}</a>
+  <a href="{% url 'dashboard:librarian_taxonomy' %}" class="staff-tab {% if request.resolver_match.url_name == 'librarian_taxonomy' %}active{% endif %}">{{ L.staff_taxonomy }}</a>
+  <a href="{% url 'dashboard:librarian_reviews' %}" class="staff-tab {% if request.resolver_match.url_name == 'librarian_reviews' %}active{% endif %}">{{ L.staff_reviews }}</a>
+  <a href="{% url 'analytics:system' %}" class="staff-tab {% if request.resolver_match.app_name == 'analytics' and request.resolver_match.url_name == 'system' %}active{% endif %}">{{ L.staff_analytics }}</a>
+</nav>

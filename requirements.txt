@@ -1,0 +1,9 @@
+Django>=5.1,<5.3
+python-dotenv
+dj-database-url
+psycopg[binary]
+Pillow
+whitenoise
+django-filter
+reportlab
+certifi

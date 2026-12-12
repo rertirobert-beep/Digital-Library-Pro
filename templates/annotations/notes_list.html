@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}{{ L.notes_title }} — LIBRORA{% endblock %}
+
+{% block content %}
+<div class="hero-header">
+  <div>
+    <h1 class="page-title">{{ L.notes_title }}</h1>
+    <p class="page-subtitle">{{ L.notes_subtitle }}</p>
+  </div>
+  <a href="{% url 'catalog:list' %}" class="btn btn-secondary btn-sm">
+    <i data-lucide="book-open"></i>
+    <span>{{ L.home_browse_catalog }}</span>
+  </a>
+</div>
+
+<!-- Search & Book Filter -->
+<section class="card">
+  <form method="get" action="{% url 'annotations:notes_list' %}" class="filter-row-main">
+    <div class="form-field" style="flex:2;min-width:220px;">
+      <label class="form-label" for="notes-q">{{ L.notes_search_label }}</label>
+      <input id="notes-q" type="search" name="q" value="{{ q }}" class="form-input" placeholder="{{ L.notes_search_ph }}">
+    </div>
+    <div class="form-field" style="flex:1;min-width:200px;">
+      <label class="form-label" for="notes-book">{{ L.notes_filter_book }}</label>
+      <select id="notes-book" name="book" class="form-input">
+        <option value="">{{ L.notes_all_books }}</option>
+        {% for b in annotated_books %}
+          <option value="{{ b.slug }}" {% if selected_book == b.slug %}selected{% endif %}>{{ b.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;">
+      {% if q or selected_book %}
+        <a href="{% url 'annotations:notes_list' %}" class="btn btn-secondary btn-sm">{{ L.catalog_reset }}</a>
+      {% endif %}
+      <button type="submit" class="btn btn-primary btn-sm">
+        <i data-lucide="search"></i>
+        <span>{{ L.notes_filter_btn }}</span>
+      </button>
+    </div>
+  </form>
+</section>
+
+<!-- Private Notes -->
+<section class="card">
+  <div class="section-header">
+    <h2 class="section-title">
+      <i data-lucide="notebook-pen"></i>
+      <span>{{ L.reader_notes }} ({{ notes|length }})</span>
+    </h2>
+  </div>
+
+  <div class="notif-list">
+    {% for note in notes %}
+    <article class="notif-item">
+      <div class="notif-item-header">
+        <div>
+          <span class="notif-title">{{ note.title }}</span>
+          <span class="notif-time"> &middot; {{ note.book.title }}</span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          {% if note.page_number and note.book.pdf_file %}
+            <a href="{% url 'reader:read' slug=note.book.slug %}?page={{ note.page_number }}" class="badge badge-university">
+              {{ L.reader_page }} {{ note.page_number }}
+            </a>
+          {% endif %}
+          <form method="post" action="{% url 'annotations:note_delete' pk=note.pk %}" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-secondary btn-sm">{{ L.col_delete }}</button>
+          </form>
+        </div>
+      </div>
+
+      <form method="post" action="{% url 'annotations:note_update' pk=note.pk %}" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+        {% csrf_token %}
+        <input type="text" name="title" value="{{ note.title }}" class="form-input" required>
+        <textarea name="content" rows="2" class="form-input form-textarea" required>{{ note.content }}</textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="notif-time">{{ L.notes_updated }}: {{ note.updated_at|date:"d.m.Y H:i" }}</span>
+          <button type="submit" class="btn btn-primary btn-sm">{{ L.notes_save_update }}</button>
+        </div>
+      </form>
+    </article>
+    {% empty %}
+    <p class="page-subtitle">{{ L.notes_empty }}</p>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Bookmarks & Highlights Split -->
+<section class="two-col-grid">
+  <div class="card">
+    <div class="section-header">
+      <h2 class="section-title">
+        <i data-lucide="bookmark"></i>
+        <span>{{ L.reader_bookmarks }} ({{ bookmarks|length }})</span>
+      </h2>
+    </div>
+    <div class="notif-list">
+      {% for bm in bookmarks %}
+      <div class="notif-item">
+        <div class="notif-item-header">
+          <span class="notif-title">{{ bm.book.title }}</span>
+          {% if bm.book.pdf_file %}
+            <a href="{% url 'reader:read' slug=bm.book.slug %}?page={{ bm.page_number }}" class="badge badge-university">
+              {{ L.reader_page }} {{ bm.page_number }}
+            </a>
+          {% endif %}
+        </div>
+        <p class="notif-msg">{{ bm.label|default:"" }}</p>
+      </div>
+      {% empty %}
+      <p class="page-subtitle">{{ L.reader_empty_bm }}</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-header">
+      <h2 class="section-title">
+        <i data-lucide="highlighter"></i>
+        <span>{{ L.reader_highlights }} ({{ highlights|length }})</span>
+      </h2>
+    </div>
+    <div class="notif-list">
+      {% for hl in highlights %}
+      <div class="notif-item hl-{{ hl.color }}">
+        <div class="notif-item-header">
+          <span class="notif-title">{{ hl.book.title }}</span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            {% if hl.book.pdf_file %}
+              <a href="{% url 'reader:read' slug=hl.book.slug %}?page={{ hl.page_number }}" class="badge badge-university">
+                {{ L.reader_page }} {{ hl.page_number }}
+              </a>
+            {% endif %}
+            <form method="post" action="{% url 'annotations:highlight_delete' pk=hl.pk %}" style="margin:0;">
+              {% csrf_token %}
+              <button type="submit" class="side-delete-btn" title="{{ L.col_delete }}">&times;</button>
+            </form>
+          </div>
+        </div>
+        <p class="side-item-quote">"{{ hl.selected_text }}"</p>
+        {% if hl.note_text %}<p class="notif-msg">{{ hl.note_text }}</p>{% endif %}
+      </div>
+      {% empty %}
+      <p class="page-subtitle">{{ L.reader_empty_hl }}</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}{{ L.adm_ws_title }} — LIBRORA{% endblock %}
+
+{% block content %}
+{% include "dashboard/_admin_subnav.html" %}
+<div class="hero-header">
+  <div>
+    <h1 class="page-title">{{ L.adm_ws_title }}</h1>
+    <p class="page-subtitle">{{ L.adm_ws_subtitle }}</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a href="{% url 'dashboard:admin_users' %}" class="btn btn-primary btn-sm">{{ L.admin_users }}</a>
+    <a href="{% url 'dashboard:admin_logs' %}" class="btn btn-secondary btn-sm">{{ L.admin_logs }}</a>
+    <a href="{% url 'dashboard:admin_settings' %}" class="btn btn-secondary btn-sm">{{ L.admin_settings }}</a>
+  </div>
+</div>
+
+<section class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-top"><span>Total Users</span><span class="stat-icon"><i data-lucide="users"></i></span></div>
+    <div class="stat-value">{{ total_users }}</div>
+    <div class="stat-meta">{{ students_count }} students &middot; {{ librarians_count }} librarians &middot; {{ admins_count }} admins</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span>Catalog Books</span><span class="stat-icon emerald"><i data-lucide="book-open"></i></span></div>
+    <div class="stat-value">{{ total_books }}</div>
+    <div class="stat-meta">University &amp; World titles</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span>Active Borrowings</span><span class="stat-icon amber"><i data-lucide="repeat"></i></span></div>
+    <div class="stat-value">{{ active_borrowings }}</div>
+    <div class="stat-meta">Across all physical copies</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span>Audit Log Entries</span><span class="stat-icon violet"><i data-lucide="activity"></i></span></div>
+    <div class="stat-value">{{ total_logs }}</div>
+    <div class="stat-meta"><a href="{% url 'dashboard:admin_logs' %}" style="color:var(--brand-text);">Inspect full trail &rarr;</a></div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="section-header">
+    <h2 class="section-title"><i data-lucide="activity"></i><span>Recent System Activity</span></h2>
+    <a href="{% url 'dashboard:admin_logs' %}" class="btn btn-secondary btn-sm">All Logs</a>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Actor</th>
+          <th>Action</th>
+          <th>Target</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in recent_logs %}
+        <tr>
+          <td class="notif-time">{{ log.created_at|date:"M d, H:i" }}</td>
+          <td><strong>{{ log.user.username|default:"System" }}</strong></td>
+          <td><span class="badge badge-university">{{ log.action }}</span></td>
+          <td>{{ log.target_model }}{% if log.target_id %} #{{ log.target_id }}{% endif %}</td>
+          <td>{{ log.details }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px;">No logs yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

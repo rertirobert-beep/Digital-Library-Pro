@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}{{ L.lib_tax_title }} — LIBRORA{% endblock %}
+
+{% block content %}
+{% include "dashboard/_librarian_subnav.html" %}
+<div class="hero-header">
+  <div>
+    <h1 class="page-title">{{ L.lib_tax_title }}</h1>
+    <p class="page-subtitle">{{ L.lib_tax_subtitle }}</p>
+  </div>
+</div>
+
+<section class="two-col-grid">
+  <div class="card">
+    <div class="section-header">
+      <h2 class="section-title"><i data-lucide="layers"></i><span>Categories ({{ categories|length }})</span></h2>
+    </div>
+    <form method="post" action="{% url 'dashboard:librarian_category_create' %}" style="display:flex;flex-direction:column;gap:10px;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border-subtle);">
+      {% csrf_token %}
+      {{ category_form.name }}
+      {{ category_form.description }}
+      <button type="submit" class="btn btn-primary btn-sm" style="align-self:flex-start;">{{ L.lib_add_cat }}</button>
+    </form>
+    <div class="notif-list">
+      {% for cat in categories %}
+      <div class="notif-item">
+        <div class="notif-item-header">
+          <span class="notif-title">{{ cat.name }} <span class="notif-time">({{ cat.book_count }} books)</span></span>
+          <form method="post" action="{% url 'dashboard:librarian_category_delete' pk=cat.pk %}" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-secondary btn-sm">Delete</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-header">
+      <h2 class="section-title"><i data-lucide="users"></i><span>Authors ({{ authors|length }})</span></h2>
+    </div>
+    <form method="post" action="{% url 'dashboard:librarian_author_create' %}" style="display:flex;flex-direction:column;gap:10px;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border-subtle);">
+      {% csrf_token %}
+      {{ author_form.full_name }}
+      {{ author_form.country }}
+      <button type="submit" class="btn btn-primary btn-sm" style="align-self:flex-start;">{{ L.lib_add_author }}</button>
+    </form>
+    <div class="notif-list">
+      {% for author in authors %}
+      <div class="notif-item">
+        <div class="notif-item-header">
+          <span class="notif-title">{{ author.full_name }} <span class="notif-time">({{ author.country|default:"—" }} &middot; {{ author.book_count }} books)</span></span>
+          <form method="post" action="{% url 'dashboard:librarian_author_delete' pk=author.pk %}" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-secondary btn-sm">Delete</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

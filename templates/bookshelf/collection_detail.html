@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}{{ collection.name }} — LIBRORA{% endblock %}
+
+{% block content %}
+<div class="hero-header">
+  <div>
+    <a href="{% url 'bookshelf:index' %}?tab=collections" class="btn btn-secondary btn-sm" style="margin-bottom:10px;">
+      <i data-lucide="arrow-left"></i>
+      <span>{{ L.col_all }}</span>
+    </a>
+    <h1 class="page-title">{{ collection.name }}</h1>
+    <p class="page-subtitle">{{ collection.description|default:L.col_default_desc }}</p>
+  </div>
+  <form method="post" action="{% url 'bookshelf:collection_delete' pk=collection.pk %}" style="margin:0;">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-secondary btn-sm">{{ L.col_delete_btn }}</button>
+  </form>
+</div>
+
+{% if entries %}
+<section class="book-grid">
+  {% for entry in entries %}
+  <div class="book-card">
+    <a href="{% url 'catalog:detail' slug=entry.book.slug %}" class="book-cover-wrap">
+      {% if entry.book.cover_image %}<img src="{{ entry.book.cover_image.url }}" alt="{{ entry.book.title }}">{% endif %}
+    </a>
+    <div class="book-body">
+      <a href="{% url 'catalog:detail' slug=entry.book.slug %}" class="book-title">{{ entry.book.title }}</a>
+      <p class="book-author">{% for a in entry.book.authors.all %}{{ a.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+      <div class="book-meta-row">
+        <a href="{% url 'catalog:detail' slug=entry.book.slug %}" class="side-page-link">{{ L.col_details }}</a>
+        <form method="post" action="{% url 'bookshelf:collection_remove_book' pk=collection.pk book_id=entry.book.pk %}" style="margin:0;">
+          {% csrf_token %}
+          <button type="submit" class="side-delete-btn" title="{{ L.col_delete }}">&times;</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</section>
+{% else %}
+<section class="card empty-state">
+  <p class="page-subtitle" style="margin-bottom:14px;">{{ L.col_empty }}</p>
+  <a href="{% url 'catalog:list' %}" class="btn btn-primary btn-sm">{{ L.home_browse_catalog }}</a>
+</section>
+{% endif %}
+{% endblock %}
