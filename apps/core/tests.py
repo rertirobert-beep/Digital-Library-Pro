@@ -473,6 +473,20 @@ class BillingAndProTierTests(LibroraBaseTestCase):
         )
         pro_book_2.authors.add(self.author_1)
 
+        # Anonymous visitors can browse /catalog/ and view PRO book detail & pricing (200 OK)
+        r_anon_cat = self.client.get(reverse("catalog:list"))
+        self.assertEqual(r_anon_cat.status_code, 200)
+        r_anon_det = self.client.get(reverse("catalog:detail", kwargs={"slug": pro_book_1.slug}))
+        self.assertEqual(r_anon_det.status_code, 200)
+        anon_html = r_anon_det.content.decode()
+        self.assertIn("2200", anon_html)
+        self.assertIn("10 990", anon_html)
+        # Checkout & reader remain login-protected for anonymous visitors
+        self.assertEqual(
+            self.client.get(reverse("core:checkout"), {"mode": "book", "book": pro_book_1.slug}).status_code,
+            302,
+        )
+
         self.client.force_login(self.student)
 
         # Locked PRO book cannot be opened or streamed directly

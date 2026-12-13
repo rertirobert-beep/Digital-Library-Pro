@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from apps.core.models import PaymentTransaction, UserSubscription
 
-PRO_MONTHLY_PRICE_KZT = 2990
+PRO_MONTHLY_PRICE_KZT = 10990
 
 
 def generate_receipt_code() -> str:

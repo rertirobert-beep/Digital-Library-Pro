@@ -272,10 +272,12 @@ class SecurityPenetrationAuditTests(LibroraBaseTestCase):
             self.assertNotIn("demo_display_name", self.client.session)
 
     def test_full_multi_role_trilingual_route_crawl_zero_500s(self):
-        student_routes = [
-            reverse("dashboard:home"),
+        public_routes = [
             reverse("catalog:list"),
             reverse("catalog:detail", kwargs={"slug": self.book_1.slug}),
+        ]
+        student_routes = [
+            reverse("dashboard:home"),
             reverse("reader:read", kwargs={"slug": self.book_1.slug}),
             reverse("bookshelf:index"),
             reverse("annotations:notes_list"),
@@ -300,15 +302,17 @@ class SecurityPenetrationAuditTests(LibroraBaseTestCase):
             reverse("dashboard:admin_settings"),
         ]
 
-        # Anonymous crawl
+        # Anonymous crawl: catalog & book detail are public (200), protected routes require auth (302/403)
+        for url in public_routes:
+            self.assertEqual(self.client.get(url).status_code, 200)
         for url in student_routes + librarian_routes + admin_routes:
             self.assertIn(self.client.get(url).status_code, (302, 403))
 
         # Authenticated crawl across ru, kk, en
         for user, allowed, forbidden in [
-            (self.student, student_routes, librarian_routes + admin_routes),
-            (self.librarian, student_routes + librarian_routes, admin_routes),
-            (self.admin, student_routes + librarian_routes + admin_routes, []),
+            (self.student, public_routes + student_routes, librarian_routes + admin_routes),
+            (self.librarian, public_routes + student_routes + librarian_routes, admin_routes),
+            (self.admin, public_routes + student_routes + librarian_routes + admin_routes, []),
         ]:
             self.client.force_login(user)
             for lang in ("ru", "kk", "en"):

@@ -28,6 +28,7 @@
       <div class="checkout-price-box">
         <span class="checkout-price-lbl">{{ L.pay_total }}</span>
         <strong class="checkout-price-val">{{ amount_kzt }} &#8376;</strong>
+        {% if checkout_mode == "pro" %}<span class="checkout-price-lbl" style="text-transform:none;letter-spacing:0;">{{ L.pay_pro_usd_hint }}</span>{% endif %}
       </div>
     </div>
 

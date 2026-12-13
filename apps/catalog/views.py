@@ -25,35 +25,44 @@ def _build_detail_context(request, book: Book, review_form: ReviewForm | None = 
         avg_rating=Avg("rating"),
         reviews_count=Count("id"),
     )
-    user_review = reviews_qs.filter(user=request.user).first()
-    user_progress = ReadingProgress.objects.filter(user=request.user, book=book).first()
-    user_shelf_statuses = set(
-        ShelfItem.objects.filter(user=request.user, book=book).values_list("status", flat=True)
-    )
-    is_favorited = ShelfItem.Status.FAVORITE in user_shelf_statuses
-    current_shelf_status = next(
-        (
-            s
-            for s in (
-                ShelfItem.Status.READING,
-                ShelfItem.Status.COMPLETED,
-                ShelfItem.Status.WANT_TO_READ,
-            )
-            if s in user_shelf_statuses
-        ),
-        "",
-    )
-    user_collections = list(Collection.objects.filter(user=request.user).order_by("name"))
-    user_active_reservation = Reservation.objects.filter(
-        user=request.user,
-        book=book,
-        status__in=[Reservation.Status.PENDING, Reservation.Status.CONFIRMED],
-    ).first()
-    user_active_borrowing = Borrowing.objects.filter(
-        user=request.user,
-        copy__book=book,
-        status__in=[Borrowing.Status.ACTIVE, Borrowing.Status.OVERDUE],
-    ).first()
+    if request.user.is_authenticated:
+        user_review = reviews_qs.filter(user=request.user).first()
+        user_progress = ReadingProgress.objects.filter(user=request.user, book=book).first()
+        user_shelf_statuses = set(
+            ShelfItem.objects.filter(user=request.user, book=book).values_list("status", flat=True)
+        )
+        is_favorited = ShelfItem.Status.FAVORITE in user_shelf_statuses
+        current_shelf_status = next(
+            (
+                s
+                for s in (
+                    ShelfItem.Status.READING,
+                    ShelfItem.Status.COMPLETED,
+                    ShelfItem.Status.WANT_TO_READ,
+                )
+                if s in user_shelf_statuses
+            ),
+            "",
+        )
+        user_collections = list(Collection.objects.filter(user=request.user).order_by("name"))
+        user_active_reservation = Reservation.objects.filter(
+            user=request.user,
+            book=book,
+            status__in=[Reservation.Status.PENDING, Reservation.Status.CONFIRMED],
+        ).first()
+        user_active_borrowing = Borrowing.objects.filter(
+            user=request.user,
+            copy__book=book,
+            status__in=[Borrowing.Status.ACTIVE, Borrowing.Status.OVERDUE],
+        ).first()
+    else:
+        user_review = None
+        user_progress = None
+        is_favorited = False
+        current_shelf_status = ""
+        user_collections = []
+        user_active_reservation = None
+        user_active_borrowing = None
 
     if review_form is None:
         review_form = ReviewForm(instance=user_review)
@@ -82,7 +91,6 @@ def _build_detail_context(request, book: Book, review_form: ReviewForm | None = 
     }
 
 
-@login_required
 def book_list_view(request):
     q = request.GET.get("q", "").strip()[:200]
     category_slug = request.GET.get("category", "").strip()
@@ -206,7 +214,6 @@ def book_list_view(request):
     return render(request, "catalog/book_list.html", context)
 
 
-@login_required
 def book_detail_view(request, slug: str):
     book = get_object_or_404(
         Book.objects.select_related("category").prefetch_related("authors"),

@@ -1523,21 +1523,21 @@ class Command(BaseCommand):
 
         media_root = Path(settings.MEDIA_ROOT)
         pro_book_prices = {
-            "deep-learning-goodfellow": 2900,
-            "the-art-of-electronics": 2800,
-            "system-design-interview-alex-xu": 2600,
+            "deep-learning-goodfellow": 3000,
+            "the-art-of-electronics": 2900,
+            "system-design-interview-alex-xu": 2700,
             "fluent-python": 2500,
-            "the-pragmatic-programmer": 2400,
+            "the-pragmatic-programmer": 2500,
             "computer-networking-kurose-ross": 2400,
             "sicp-abelson-sussman": 2300,
             "clean-code": 2200,
             "principles-ray-dalio": 2200,
             "operating-systems-ostep": 2100,
             "the-psychology-of-money": 1900,
-            "python-crash-course": 1800,
-            "zero-to-one": 1600,
-            "deep-work-cal-newport": 1500,
-            "the-lean-startup": 1200,
+            "python-crash-course": 1900,
+            "zero-to-one": 1700,
+            "deep-work-cal-newport": 1600,
+            "the-lean-startup": 1500,
         }
         books = []
         copy_counter = 1
