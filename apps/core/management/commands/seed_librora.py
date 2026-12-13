@@ -1522,6 +1522,23 @@ class Command(BaseCommand):
         ]
 
         media_root = Path(settings.MEDIA_ROOT)
+        pro_book_prices = {
+            "deep-learning-goodfellow": 2900,
+            "the-art-of-electronics": 2800,
+            "system-design-interview-alex-xu": 2600,
+            "fluent-python": 2500,
+            "the-pragmatic-programmer": 2400,
+            "computer-networking-kurose-ross": 2400,
+            "sicp-abelson-sussman": 2300,
+            "clean-code": 2200,
+            "principles-ray-dalio": 2200,
+            "operating-systems-ostep": 2100,
+            "the-psychology-of-money": 1900,
+            "python-crash-course": 1800,
+            "zero-to-one": 1600,
+            "deep-work-cal-newport": 1500,
+            "the-lean-startup": 1200,
+        }
         books = []
         copy_counter = 1
         shelf_wings = ["A-1", "A-2", "B-1", "B-2", "C-1", "C-2"]
@@ -1556,6 +1573,8 @@ class Command(BaseCommand):
                 pages_count=spec["pages_count"],
             )
 
+            is_pro_book = spec["slug"] in pro_book_prices
+            price_kzt = pro_book_prices.get(spec["slug"], 0)
             book, _ = Book.objects.get_or_create(
                 slug=spec["slug"],
                 defaults={
@@ -1573,10 +1592,16 @@ class Command(BaseCommand):
                     "cover_image": cover_rel,
                     "pdf_file": pdf_rel,
                     "is_available": True,
+                    "is_pro": is_pro_book,
+                    "price_kzt": price_kzt,
                     "views_count": spec["views_count"],
                 },
             )
             book.authors.set(author_objs)
+            if book.is_pro != is_pro_book or book.price_kzt != price_kzt:
+                book.is_pro = is_pro_book
+                book.price_kzt = price_kzt
+                book.save(update_fields=["is_pro", "price_kzt"])
             if refresh_covers:
                 book.title = spec["title"]
                 book.description = spec["description"]

@@ -127,6 +127,7 @@
   <a href="{% url 'catalog:detail' slug=book.slug %}" class="book-card">
     <div class="book-card-stage"{% if book.cover_image %} style="--cover-url: url('{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}');"{% endif %}>
       <div class="book-cover-wrap">
+        {% if book.is_pro %}<span class="pro-cover-badge">{{ L.pro_badge }}</span>{% endif %}
         {% if book.cover_image %}
           <img src="{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}" alt="{{ book.title }}">
         {% endif %}

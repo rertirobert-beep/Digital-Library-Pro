@@ -13,7 +13,8 @@ from apps.accounts.forms import LoginForm, ProfileUpdateForm, RegisterForm
 from apps.annotations.models import Bookmark, Highlight, Note
 from apps.bookshelf.models import Collection, ShelfItem
 from apps.circulation.models import Borrowing, Reservation
-from apps.core.models import ActivityLog
+from apps.core.billing import PRO_MONTHLY_PRICE_KZT, user_has_pro
+from apps.core.models import ActivityLog, PaymentTransaction, UserSubscription
 from apps.core.services import get_client_ip
 from apps.core.translations import DEFAULT_LANGUAGE, get_translations
 from apps.reader.models import ReadingProgress
@@ -210,5 +211,13 @@ def profile_view(request):
         "recent_bookmarks": recent_bookmarks,
         "active_borrowings": active_borrowings,
         "active_reservations": active_reservations,
+        "subscription": UserSubscription.objects.filter(user=user).first(),
+        "has_pro_sub": user_has_pro(user),
+        "transactions": list(
+            PaymentTransaction.objects.filter(user=user)
+            .select_related("book")
+            .order_by("-created_at")[:25]
+        ),
+        "pro_price_kzt": PRO_MONTHLY_PRICE_KZT,
     }
     return render(request, "accounts/profile.html", context)

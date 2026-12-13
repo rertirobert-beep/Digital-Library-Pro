@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}{{ L.pay_checkout_title }} — LIBRORA{% endblock %}
+
+{% block content %}
+<div class="checkout-shell">
+  <div style="margin-bottom:16px;">
+    {% if book %}
+      <a href="{% url 'catalog:detail' slug=book.slug %}" class="btn btn-secondary btn-sm">
+        <i data-lucide="arrow-left"></i>
+        <span>{{ book.title }}</span>
+      </a>
+    {% else %}
+      <a href="{% url 'accounts:profile' %}?tab=billing" class="btn btn-secondary btn-sm">
+        <i data-lucide="arrow-left"></i>
+        <span>{{ L.nav_profile }}</span>
+      </a>
+    {% endif %}
+  </div>
+
+  <div class="checkout-card">
+    <div class="checkout-header">
+      <div>
+        <span class="pro-inline-pill">LIBRORA PRO &middot; SANDBOX</span>
+        <h1 class="page-title" style="font-size:26px;margin-top:10px;">{{ L.pay_checkout_title }}</h1>
+        <p class="page-subtitle">{{ L.pay_checkout_subtitle }}</p>
+      </div>
+      <div class="checkout-price-box">
+        <span class="checkout-price-lbl">{{ L.pay_total }}</span>
+        <strong class="checkout-price-val">{{ amount_kzt }} &#8376;</strong>
+      </div>
+    </div>
+
+    <div class="checkout-summary-row">
+      {% if checkout_mode == "book" and book %}
+        {% if book.cover_image %}
+          <img src="{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}" alt="{{ book.title }}" class="checkout-mini-cover">
+        {% endif %}
+        <div>
+          <strong style="font-size:15px;">{{ book.title }}</strong>
+          <p class="page-subtitle" style="margin-top:2px;">{% for a in book.authors.all %}{{ a.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+        </div>
+      {% else %}
+        <div class="checkout-pro-icon"><i data-lucide="sparkles"></i></div>
+        <div>
+          <strong style="font-size:15px;">LIBRORA PRO (30d)</strong>
+          <p class="page-subtitle" style="margin-top:2px;">{{ L.pay_unlock_pro }}</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="sandbox-notice">
+      <i data-lucide="shield-check"></i>
+      <span>{{ L.pay_sandbox_note }}</span>
+    </div>
+
+    <!-- Payment Method Switcher -->
+    <div class="checkout-method-tabs" role="tablist">
+      <button type="button" class="checkout-method-btn active" data-pay-tab="kaspi_qr" role="tab">
+        <i data-lucide="qr-code"></i>
+        <span>{{ L.pay_method_kaspi }}</span>
+      </button>
+      <button type="button" class="checkout-method-btn" data-pay-tab="card" role="tab">
+        <i data-lucide="credit-card"></i>
+        <span>{{ L.pay_method_card }}</span>
+      </button>
+    </div>
+
+    <!-- Method 1: Kaspi QR -->
+    <div class="checkout-method-pane active" data-pay-pane="kaspi_qr">
+      <div class="kaspi-qr-box">
+        <svg class="kaspi-qr-svg" viewBox="0 0 120 120" width="160" height="160" aria-hidden="true">
+          <rect width="120" height="120" rx="10" fill="#ffffff"/>
+          <rect x="10" y="10" width="28" height="28" rx="4" fill="#121317"/>
+          <rect x="15" y="15" width="18" height="18" rx="2" fill="#ffffff"/>
+          <rect x="19" y="19" width="10" height="10" rx="1" fill="#121317"/>
+          <rect x="82" y="10" width="28" height="28" rx="4" fill="#121317"/>
+          <rect x="87" y="15" width="18" height="18" rx="2" fill="#ffffff"/>
+          <rect x="91" y="19" width="10" height="10" rx="1" fill="#121317"/>
+          <rect x="10" y="82" width="28" height="28" rx="4" fill="#121317"/>
+          <rect x="15" y="87" width="18" height="18" rx="2" fill="#ffffff"/>
+          <rect x="19" y="91" width="10" height="10" rx="1" fill="#121317"/>
+          <rect x="46" y="14" width="8" height="8" fill="#121317"/>
+          <rect x="60" y="14" width="12" height="8" fill="#121317"/>
+          <rect x="46" y="28" width="16" height="8" fill="#121317"/>
+          <rect x="14" y="46" width="10" height="10" fill="#121317"/>
+          <rect x="30" y="46" width="14" height="8" fill="#121317"/>
+          <rect x="52" y="46" width="16" height="16" rx="3" fill="#121317"/>
+          <rect x="74" y="46" width="12" height="10" fill="#121317"/>
+          <rect x="94" y="46" width="14" height="14" fill="#121317"/>
+          <rect x="14" y="64" width="16" height="10" fill="#121317"/>
+          <rect x="38" y="66" width="10" height="10" fill="#121317"/>
+          <rect x="64" y="68" width="14" height="10" fill="#121317"/>
+          <rect x="86" y="68" width="22" height="8" fill="#121317"/>
+          <rect x="46" y="86" width="12" height="12" fill="#121317"/>
+          <rect x="64" y="86" width="16" height="8" fill="#121317"/>
+          <rect x="88" y="84" width="20" height="10" fill="#121317"/>
+          <rect x="48" y="102" width="22" height="8" fill="#121317"/>
+          <rect x="78" y="98" width="12" height="12" fill="#121317"/>
+          <rect x="96" y="100" width="12" height="10" fill="#121317"/>
+        </svg>
+        <p class="page-subtitle" style="margin:0;text-align:center;">{{ L.pay_kaspi_scan }}</p>
+      </div>
+
+      <form method="post" action="{% url 'core:checkout_confirm' %}" style="margin-top:16px;">
+        {% csrf_token %}
+        <input type="hidden" name="mode" value="{{ checkout_mode }}">
+        <input type="hidden" name="method" value="kaspi_qr">
+        {% if book %}<input type="hidden" name="book_slug" value="{{ book.slug }}">{% endif %}
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">
+          <i data-lucide="check-circle-2"></i>
+          <span>{{ L.pay_kaspi_paid_btn }} &middot; {{ amount_kzt }} &#8376;</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Method 2: Bank Card (Masked Sandbox Card) -->
+    <div class="checkout-method-pane" data-pay-pane="card">
+      <form method="post" action="{% url 'core:checkout_confirm' %}" class="card-checkout-form">
+        {% csrf_token %}
+        <input type="hidden" name="mode" value="{{ checkout_mode }}">
+        <input type="hidden" name="method" value="card">
+        {% if book %}<input type="hidden" name="book_slug" value="{{ book.slug }}">{% endif %}
+
+        <div class="form-field">
+          <label class="form-label" for="sandbox-card-num">{{ L.pay_card_number }}</label>
+          <input id="sandbox-card-num" type="text" class="form-input" value="4400 •••• •••• 1234" readonly>
+        </div>
+
+        <div class="form-grid" style="grid-template-columns:1fr 1fr;">
+          <div class="form-field">
+            <label class="form-label" for="sandbox-card-exp">{{ L.pay_card_expiry }}</label>
+            <input id="sandbox-card-exp" type="text" class="form-input" value="12/28" readonly>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="sandbox-card-cvv">{{ L.pay_card_cvv }}</label>
+            <input id="sandbox-card-cvv" type="password" class="form-input" value="777" readonly>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:6px;">
+          <i data-lucide="lock"></i>
+          <span>{{ L.pay_card_pay_btn }} &middot; {{ amount_kzt }} &#8376;</span>
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const tabs = document.querySelectorAll("[data-pay-tab]");
+    const panes = document.querySelectorAll("[data-pay-pane]");
+    tabs.forEach((btn) => {
+      btn.addEventListener("click", function () {
+        const target = btn.dataset.payTab;
+        tabs.forEach((t) => t.classList.toggle("active", t.dataset.payTab === target));
+        panes.forEach((p) => p.classList.toggle("active", p.dataset.payPane === target));
+      });
+    });
+  });
+</script>
+{% endblock %}

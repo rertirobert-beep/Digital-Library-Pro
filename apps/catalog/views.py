@@ -9,6 +9,7 @@ from apps.bookshelf.models import Collection, ShelfItem
 from apps.catalog.forms import ReviewForm
 from apps.catalog.models import Book, Category, Review
 from apps.circulation.models import BookCopy, Borrowing, Reservation
+from apps.core.billing import PRO_MONTHLY_PRICE_KZT, user_has_book_access, user_has_pro
 from apps.core.models import ActivityLog
 from apps.reader.models import ReadingProgress
 from apps.recommendations.engine import get_similar_books
@@ -75,6 +76,9 @@ def _build_detail_context(request, book: Book, review_form: ReviewForm | None = 
         "user_active_borrowing": user_active_borrowing,
         "review_form": review_form,
         "similar_books": similar_books,
+        "has_book_access": user_has_book_access(request.user, book),
+        "has_pro_sub": user_has_pro(request.user),
+        "pro_price_kzt": PRO_MONTHLY_PRICE_KZT,
     }
 
 

@@ -3,14 +3,17 @@ import re
 from pathlib import Path
 
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import FileResponse, Http404, JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.http import FileResponse, Http404, HttpResponseForbidden, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.annotations.models import Bookmark, Highlight, Note
 from apps.catalog.models import Book
+from apps.core.billing import user_has_book_access
+from apps.core.translations import DEFAULT_LANGUAGE, get_translations
 from apps.reader.models import ReadingProgress, ReadingSession
 
 
@@ -32,6 +35,12 @@ def read_book_view(request, slug: str):
     )
     if not book.pdf_file:
         raise Http404("This book does not have a digital PDF edition.")
+
+    if not user_has_book_access(request.user, book):
+        lang_code = request.session.get("librora_lang", DEFAULT_LANGUAGE)
+        _, labels = get_translations(lang_code)
+        messages.warning(request, labels["pay_locked_notice"])
+        return redirect("catalog:detail", slug=book.slug)
 
     default_total = max(1, book.pages_count or 1)
     progress, _ = ReadingProgress.objects.get_or_create(
@@ -78,6 +87,9 @@ def stream_pdf_view(request, slug: str):
     book = get_object_or_404(Book, slug=slug)
     if not book.pdf_file:
         raise Http404("PDF file is not available for this book.")
+
+    if not user_has_book_access(request.user, book):
+        return HttpResponseForbidden("LIBRORA PRO subscription or book purchase required.")
 
     try:
         media_root = Path(settings.MEDIA_ROOT).resolve()

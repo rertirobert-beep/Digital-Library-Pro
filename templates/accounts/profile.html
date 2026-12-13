@@ -77,6 +77,9 @@
   <button type="button" class="shelf-tab {% if active_tab == 'loans' %}active{% endif %}" data-profile-tab="loans" role="tab">
     {{ L.prof_tab_loans }}
   </button>
+  <button type="button" class="shelf-tab {% if active_tab == 'billing' %}active{% endif %}" data-profile-tab="billing" role="tab">
+    {{ L.pay_tab_billing }}
+  </button>
   <button type="button" class="shelf-tab {% if active_tab == 'settings' %}active{% endif %}" data-profile-tab="settings" role="tab">
     {{ L.prof_tab_settings }}
   </button>
@@ -319,6 +322,68 @@
   {% else %}
   <div class="card empty-state"><p class="page-subtitle">{{ L.prof_empty_loans }}</p></div>
   {% endif %}
+</div>
+
+<!-- TAB 4.5: Billing & Receipt History -->
+<div class="profile-tab-pane {% if active_tab == 'billing' %}active{% endif %}" data-profile-pane="billing">
+  <div class="billing-plan-card card">
+    <div>
+      <span class="editorial-kicker" style="margin-bottom:6px;">{{ L.pay_tab_billing }}</span>
+      <h2 class="section-title" style="font-size:20px;">
+        {% if has_pro_sub %}
+          <span class="pro-inline-pill">{{ L.pay_plan_pro }}</span>
+        {% else %}
+          {{ L.pay_plan_basic }}
+        {% endif %}
+      </h2>
+      {% if has_pro_sub and subscription.expires_at %}
+        <p class="page-subtitle">{{ L.pay_expires_at }}: {{ subscription.expires_at|date:"d.m.Y" }}</p>
+      {% else %}
+        <p class="page-subtitle">{{ L.pay_sandbox_note }}</p>
+      {% endif %}
+    </div>
+
+    {% if not has_pro_sub %}
+    <a href="{% url 'core:checkout' %}?mode=pro" class="btn btn-primary btn-sm">
+      <i data-lucide="sparkles"></i>
+      <span>{{ L.pay_upgrade_btn }}</span>
+    </a>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="section-header">
+      <h3 class="section-title" style="font-size:18px;">{{ L.pay_receipts_title }}</h3>
+    </div>
+    {% if transactions %}
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{ L.pay_receipt_code }}</th>
+            <th>{{ L.pay_receipt_item }}</th>
+            <th>{{ L.pay_receipt_method }}</th>
+            <th>{{ L.pay_receipt_amount }}</th>
+            <th>{{ L.pay_receipt_date }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tx in transactions %}
+          <tr>
+            <td><code>{{ tx.receipt_code }}</code></td>
+            <td>{{ tx.plan_name }}</td>
+            <td>{{ tx.get_method_display }}</td>
+            <td><strong>{{ tx.amount_kzt }} &#8376;</strong></td>
+            <td>{{ tx.created_at|date:"d.m.Y H:i" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="page-subtitle">{{ L.pay_receipt_empty }}</p>
+    {% endif %}
+  </div>
 </div>
 
 <!-- TAB 5: Profile Settings Form -->

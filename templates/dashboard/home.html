@@ -122,6 +122,7 @@
     <a href="{% url 'catalog:detail' slug=rec.book.slug %}" class="book-card">
       <div class="book-card-stage"{% if rec.book.cover_image %} style="--cover-url: url('{{ rec.book.cover_image.url }}?v={{ rec.book.updated_at|date:'U' }}');"{% endif %}>
         <div class="book-cover-wrap">
+          {% if rec.book.is_pro %}<span class="pro-cover-badge">{{ L.pro_badge }}</span>{% endif %}
           {% if rec.book.cover_image %}<img src="{{ rec.book.cover_image.url }}?v={{ rec.book.updated_at|date:'U' }}" alt="{{ rec.book.title }}">{% endif %}
         </div>
       </div>
@@ -147,6 +148,7 @@
       <div class="book-card-stage"{% if book.cover_image %} style="--cover-url: url('{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}');"{% endif %}>
         <div class="book-cover-wrap">
           <span class="rank-badge">{{ forloop.counter }}</span>
+          {% if book.is_pro %}<span class="pro-cover-badge">{{ L.pro_badge }}</span>{% endif %}
           {% if book.cover_image %}<img src="{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}" alt="{{ book.title }}">{% endif %}
         </div>
       </div>
@@ -170,6 +172,7 @@
     <a href="{% url 'catalog:detail' slug=book.slug %}" class="book-card">
       <div class="book-card-stage"{% if book.cover_image %} style="--cover-url: url('{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}');"{% endif %}>
         <div class="book-cover-wrap">
+          {% if book.is_pro %}<span class="pro-cover-badge">{{ L.pro_badge }}</span>{% endif %}
           {% if book.cover_image %}<img src="{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}" alt="{{ book.title }}">{% endif %}
         </div>
       </div>
@@ -193,6 +196,7 @@
     <a href="{% url 'catalog:detail' slug=book.slug %}" class="book-card">
       <div class="book-card-stage"{% if book.cover_image %} style="--cover-url: url('{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}');"{% endif %}>
         <div class="book-cover-wrap">
+          {% if book.is_pro %}<span class="pro-cover-badge">{{ L.pro_badge }}</span>{% endif %}
           {% if book.cover_image %}<img src="{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}" alt="{{ book.title }}">{% endif %}
         </div>
       </div>
@@ -216,6 +220,7 @@
     <a href="{% url 'catalog:detail' slug=book.slug %}" class="book-card">
       <div class="book-card-stage"{% if book.cover_image %} style="--cover-url: url('{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}');"{% endif %}>
         <div class="book-cover-wrap">
+          {% if book.is_pro %}<span class="pro-cover-badge">{{ L.pro_badge }}</span>{% endif %}
           {% if book.cover_image %}<img src="{{ book.cover_image.url }}?v={{ book.updated_at|date:'U' }}" alt="{{ book.title }}">{% endif %}
         </div>
       </div>

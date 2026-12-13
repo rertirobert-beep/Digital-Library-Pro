@@ -434,3 +434,106 @@ class TrilingualLocalizationTests(LibroraBaseTestCase):
         r_cat_ru = self.client.get(reverse("catalog:list"))
         self.assertIn("Каталог библиотеки", r_cat_ru.content.decode())
 
+
+class BillingAndProTierTests(LibroraBaseTestCase):
+    def test_pro_paywall_blocks_reader_and_sandbox_checkout_unlocks(self):
+        from apps.core.models import PaymentTransaction, UserSubscription
+
+        pro_book_1 = Book.objects.create(
+            title="Pro Systems Architecture",
+            slug="pro-systems-arch",
+            category=self.cat_cs,
+            isbn="978-9-999-11111-1",
+            publication_year=2026,
+            language=Book.Language.EN,
+            source_type=Book.SourceType.UNIVERSITY,
+            pages_count=5,
+            is_pro=True,
+            price_kzt=2200,
+            pdf_file=SimpleUploadedFile(
+                "pro1.pdf", b"%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF", content_type="application/pdf"
+            ),
+        )
+        pro_book_1.authors.add(self.author_1)
+
+        pro_book_2 = Book.objects.create(
+            title="Pro Deep Learning",
+            slug="pro-deep-learning",
+            category=self.cat_cs,
+            isbn="978-9-999-22222-2",
+            publication_year=2026,
+            language=Book.Language.EN,
+            source_type=Book.SourceType.UNIVERSITY,
+            pages_count=5,
+            is_pro=True,
+            price_kzt=2900,
+            pdf_file=SimpleUploadedFile(
+                "pro2.pdf", b"%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF", content_type="application/pdf"
+            ),
+        )
+        pro_book_2.authors.add(self.author_1)
+
+        self.client.force_login(self.student)
+
+        # Locked PRO book cannot be opened or streamed directly
+        r_read_locked = self.client.get(reverse("reader:read", kwargs={"slug": pro_book_1.slug}))
+        self.assertEqual(r_read_locked.status_code, 302)
+        r_pdf_locked = self.client.get(reverse("reader:stream_pdf", kwargs={"slug": pro_book_1.slug}))
+        self.assertEqual(r_pdf_locked.status_code, 403)
+
+        # Detail page displays paywall purchase & PRO options
+        r_det = self.client.get(reverse("catalog:detail", kwargs={"slug": pro_book_1.slug}))
+        self.assertEqual(r_det.status_code, 200)
+        self.assertIn("2200", r_det.content.decode())
+
+        # Checkout page renders cleanly
+        r_chk = self.client.get(reverse("core:checkout"), {"mode": "book", "book": pro_book_1.slug})
+        self.assertEqual(r_chk.status_code, 200)
+        self.assertIn("Kaspi QR", r_chk.content.decode())
+
+        # Sandbox single-book purchase via Kaspi QR unlocks pro_book_1 only
+        r_buy = self.client.post(
+            reverse("core:checkout_confirm"),
+            {"mode": "book", "book_slug": pro_book_1.slug, "method": "kaspi_qr"},
+        )
+        self.assertEqual(r_buy.status_code, 302)
+        tx1 = PaymentTransaction.objects.get(user=self.student, book=pro_book_1)
+        self.assertEqual(tx1.amount_kzt, 2200)
+        self.assertEqual(tx1.method, PaymentTransaction.Method.KASPI_QR)
+        self.assertTrue(tx1.receipt_code.startswith("LBR-"))
+
+        self.assertEqual(
+            self.client.get(reverse("reader:read", kwargs={"slug": pro_book_1.slug})).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.get(reverse("reader:stream_pdf", kwargs={"slug": pro_book_1.slug})).status_code,
+            200,
+        )
+        # pro_book_2 is still locked
+        self.assertEqual(
+            self.client.get(reverse("reader:stream_pdf", kwargs={"slug": pro_book_2.slug})).status_code,
+            403,
+        )
+
+        # Sandbox LIBRORA PRO activation via Bank Card unlocks ALL PRO books
+        r_pro = self.client.post(
+            reverse("core:checkout_confirm"),
+            {"mode": "pro", "book_slug": pro_book_2.slug, "method": "card"},
+        )
+        self.assertEqual(r_pro.status_code, 302)
+        sub = UserSubscription.objects.get(user=self.student)
+        self.assertTrue(sub.is_pro_active)
+        self.assertEqual(
+            self.client.get(reverse("reader:stream_pdf", kwargs={"slug": pro_book_2.slug})).status_code,
+            200,
+        )
+
+        # Profile billing tab shows PRO plan and both receipt codes
+        r_prof = self.client.get(reverse("accounts:profile"), {"tab": "billing"})
+        self.assertEqual(r_prof.status_code, 200)
+        prof_html = r_prof.content.decode()
+        self.assertIn(tx1.receipt_code, prof_html)
+        self.assertIn("LIBRORA PRO", prof_html)
+
+

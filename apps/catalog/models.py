@@ -84,6 +84,8 @@ class Book(models.Model):
     cover_image = models.ImageField(upload_to="covers/", blank=True, null=True)
     pdf_file = models.FileField(upload_to="books/", blank=True, null=True)
     is_available = models.BooleanField(default=True, db_index=True)
+    is_pro = models.BooleanField(default=False, db_index=True)
+    price_kzt = models.PositiveIntegerField(default=0)
     views_count = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)

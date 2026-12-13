@@ -30,6 +30,9 @@
       <div class="book-badges">
         <a href="{% url 'catalog:list' %}?category={{ book.category.slug }}" class="badge badge-lang">{{ book.category|cat_name:current_lang }}</a>
         <span class="badge badge-lang">{{ book.get_language_display }}</span>
+        {% if book.is_pro %}
+          <span class="pro-inline-pill">{{ L.pro_badge }} &middot; {{ book.price_kzt }} &#8376;</span>
+        {% endif %}
       </div>
 
       <h1 class="page-title">{{ book.title }}</h1>
@@ -58,11 +61,22 @@
       <div class="detail-actions-stack">
         {% block book_actions %}
         <div class="detail-actions-bar">
-          {% if book.pdf_file %}
-          <a href="{% url 'reader:read' slug=book.slug %}" class="btn btn-primary">
-            <i data-lucide="book-open-check"></i>
-            <span>{% if user_progress %}{{ L.home_continue_btn }} ({{ L.home_page_of }} {{ user_progress.current_page }}){% else %}{{ L.detail_read_online }}{% endif %}</span>
-          </a>
+          {% if has_book_access %}
+            {% if book.pdf_file %}
+            <a href="{% url 'reader:read' slug=book.slug %}" class="btn btn-primary">
+              <i data-lucide="book-open-check"></i>
+              <span>{% if user_progress %}{{ L.home_continue_btn }} ({{ L.home_page_of }} {{ user_progress.current_page }}){% else %}{{ L.detail_read_online }}{% endif %}</span>
+            </a>
+            {% endif %}
+          {% else %}
+            <a href="{% url 'core:checkout' %}?mode=book&amp;book={{ book.slug }}" class="btn btn-primary">
+              <i data-lucide="shopping-bag"></i>
+              <span>{{ L.pay_buy_book }} — {{ book.price_kzt }} &#8376;</span>
+            </a>
+            <a href="{% url 'core:checkout' %}?mode=pro&amp;book={{ book.slug }}" class="btn btn-secondary">
+              <i data-lucide="sparkles"></i>
+              <span>{{ L.pay_unlock_pro }}</span>
+            </a>
           {% endif %}
 
           <details class="popover-menu detail-actions-popover" data-popover>
@@ -73,6 +87,12 @@
 
             <div class="popover-panel detail-actions-panel">
               <div class="dropdown-group">
+                {% if has_book_access and book.pdf_file %}
+                <a href="{% url 'reader:stream_pdf' slug=book.slug %}" class="dropdown-item" download>
+                  <i data-lucide="download"></i>
+                  <span>{{ L.pay_download_pdf }}</span>
+                </a>
+                {% endif %}
                 <form method="post" action="{% url 'bookshelf:toggle_favorite' slug=book.slug %}" style="margin:0;">
                   {% csrf_token %}
                   <button type="submit" class="dropdown-item {% if is_favorited %}active{% endif %}">
@@ -147,6 +167,9 @@
             </div>
           </details>
         </div>
+        {% if not has_book_access %}
+          <p class="paywall-sandbox-hint">{{ L.pay_sandbox_note }}</p>
+        {% endif %}
         {% endblock %}
       </div>
     </div>
@@ -222,6 +245,7 @@
     <a href="{% url 'catalog:detail' slug=sim.slug %}" class="book-card">
       <div class="book-card-stage"{% if sim.cover_image %} style="--cover-url: url('{{ sim.cover_image.url }}?v={{ sim.updated_at|date:'U' }}');"{% endif %}>
         <div class="book-cover-wrap">
+          {% if sim.is_pro %}<span class="pro-cover-badge">{{ L.pro_badge }}</span>{% endif %}
           {% if sim.cover_image %}<img src="{{ sim.cover_image.url }}?v={{ sim.updated_at|date:'U' }}" alt="{{ sim.title }}">{% endif %}
         </div>
       </div>
