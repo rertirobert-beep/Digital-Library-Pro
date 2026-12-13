@@ -473,7 +473,7 @@ class BillingAndProTierTests(LibroraBaseTestCase):
         )
         pro_book_2.authors.add(self.author_1)
 
-        # Anonymous visitors can browse /catalog/ and view PRO book detail & pricing (200 OK)
+        # Anonymous visitors can browse /catalog/, view PRO book detail, and open /checkout/ (200 OK)
         r_anon_cat = self.client.get(reverse("catalog:list"))
         self.assertEqual(r_anon_cat.status_code, 200)
         r_anon_det = self.client.get(reverse("catalog:detail", kwargs={"slug": pro_book_1.slug}))
@@ -481,11 +481,34 @@ class BillingAndProTierTests(LibroraBaseTestCase):
         anon_html = r_anon_det.content.decode()
         self.assertIn("2200", anon_html)
         self.assertIn("10 990", anon_html)
-        # Checkout & reader remain login-protected for anonymous visitors
-        self.assertEqual(
-            self.client.get(reverse("core:checkout"), {"mode": "book", "book": pro_book_1.slug}).status_code,
-            302,
+
+        r_anon_chk = self.client.get(reverse("core:checkout"), {"mode": "book", "book": pro_book_1.slug})
+        self.assertEqual(r_anon_chk.status_code, 200)
+        self.assertIn("Kaspi QR", r_anon_chk.content.decode())
+
+        # Anonymous POST to /checkout/confirm/ auto-logs in demo student, creates receipt, unlocks book
+        r_anon_buy = self.client.post(
+            reverse("core:checkout_confirm"),
+            {"mode": "book", "book_slug": pro_book_1.slug, "method": "kaspi_qr"},
+            follow=True,
         )
+        self.assertEqual(r_anon_buy.status_code, 200)
+        self.assertTrue(r_anon_buy.wsgi_request.user.is_authenticated)
+        tx1 = PaymentTransaction.objects.get(book=pro_book_1)
+        self.assertEqual(tx1.amount_kzt, 2200)
+        self.assertEqual(tx1.method, PaymentTransaction.Method.KASPI_QR)
+        self.assertTrue(tx1.receipt_code.startswith("LBR-"))
+        self.assertEqual(
+            self.client.get(reverse("reader:stream_pdf", kwargs={"slug": pro_book_1.slug})).status_code,
+            200,
+        )
+        # pro_book_2 is still locked for that student
+        self.assertEqual(
+            self.client.get(reverse("reader:stream_pdf", kwargs={"slug": pro_book_2.slug})).status_code,
+            403,
+        )
+        self.client.logout()
+        tx1.delete()
 
         self.client.force_login(self.student)
 

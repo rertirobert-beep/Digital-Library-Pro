@@ -55,6 +55,13 @@
       <span>{{ L.pay_sandbox_note }}</span>
     </div>
 
+    {% if not request.user.is_authenticated %}
+    <div class="sandbox-notice" style="justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <span>{{ L.pay_guest_demo_note }}</span>
+      <a href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}" class="section-link" style="white-space:nowrap;">{{ L.auth_sign_in }} &rarr;</a>
+    </div>
+    {% endif %}
+
     <!-- Payment Method Switcher -->
     <div class="checkout-method-tabs" role="tablist">
       <button type="button" class="checkout-method-btn active" data-pay-tab="kaspi_qr" role="tab">
