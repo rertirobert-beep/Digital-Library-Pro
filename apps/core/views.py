@@ -12,6 +12,7 @@ from apps.core.billing import (
     PRO_MONTHLY_PRICE_KZT,
     activate_pro_subscription,
     generate_receipt_code,
+    mark_session_unlocked,
     user_has_book_access,
     user_has_pro,
 )
@@ -42,11 +43,22 @@ def set_language_view(request: HttpRequest, lang: str):
 
 
 def checkout_view(request: HttpRequest):
+    lang_code = request.session.get("librora_lang", DEFAULT_LANGUAGE)
+    _, labels = get_translations(lang_code)
+
     mode = (request.GET.get("mode") or "pro").strip().lower()
     book_slug = (request.GET.get("book") or "").strip()
     book = None
     if book_slug:
         book = get_object_or_404(Book.objects.prefetch_related("authors"), slug=book_slug)
+
+    if mode == "book" and book:
+        if not book.is_pro:
+            messages.info(request, labels["pay_book_is_free"])
+            return redirect("catalog:detail", slug=book.slug)
+        if user_has_book_access(request.user, book, session=request.session):
+            messages.info(request, labels["pay_already_unlocked"])
+            return redirect("catalog:detail", slug=book.slug)
 
     if mode == "book" and book and book.is_pro:
         checkout_mode = "book"
@@ -55,7 +67,13 @@ def checkout_view(request: HttpRequest):
     else:
         checkout_mode = "pro"
         amount_kzt = PRO_MONTHLY_PRICE_KZT
-        item_title = "LIBRORA PRO"
+        item_title = labels["pay_pro_plan_30d"]
+
+    has_pro_sub = user_has_pro(request.user, session=request.session)
+    already_has_access = bool(
+        (checkout_mode == "book" and book and user_has_book_access(request.user, book, session=request.session))
+        or (checkout_mode == "pro" and has_pro_sub)
+    )
 
     context = {
         "checkout_mode": checkout_mode,
@@ -63,8 +81,8 @@ def checkout_view(request: HttpRequest):
         "amount_kzt": amount_kzt,
         "item_title": item_title,
         "pro_price_kzt": PRO_MONTHLY_PRICE_KZT,
-        "already_has_access": bool(book and user_has_book_access(request.user, book)),
-        "has_pro_sub": user_has_pro(request.user),
+        "already_has_access": already_has_access,
+        "has_pro_sub": has_pro_sub,
     }
     return render(request, "core/checkout.html", context)
 
@@ -94,6 +112,15 @@ def checkout_confirm_view(request: HttpRequest):
     if book_slug:
         book = get_object_or_404(Book, slug=book_slug)
 
+    if mode == "book" and book:
+        if not book.is_pro:
+            messages.info(request, labels["pay_book_is_free"])
+            return redirect("catalog:detail", slug=book.slug)
+        if user_has_book_access(request.user, book, session=request.session):
+            mark_session_unlocked(request.session, book_slug=book.slug)
+            messages.info(request, labels["pay_already_unlocked"])
+            return redirect("catalog:detail", slug=book.slug)
+
     with transaction.atomic():
         receipt_code = generate_receipt_code()
         if mode == "book" and book and book.is_pro:
@@ -106,6 +133,7 @@ def checkout_confirm_view(request: HttpRequest):
                 status=PaymentTransaction.Status.PAID,
                 receipt_code=receipt_code,
             )
+            mark_session_unlocked(request.session, book_slug=book.slug)
             log_activity(
                 request,
                 action="BOOK_PURCHASED_SANDBOX",
@@ -123,12 +151,13 @@ def checkout_confirm_view(request: HttpRequest):
         tx = PaymentTransaction.objects.create(
             user=request.user,
             book=None,
-            plan_name="LIBRORA PRO (30d)",
+            plan_name=labels["pay_pro_plan_30d"],
             amount_kzt=PRO_MONTHLY_PRICE_KZT,
             method=method,
             status=PaymentTransaction.Status.PAID,
             receipt_code=receipt_code,
         )
+        mark_session_unlocked(request.session, is_pro=True)
         log_activity(
             request,
             action="PRO_SUBSCRIPTION_ACTIVATED_SANDBOX",

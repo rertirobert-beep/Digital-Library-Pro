@@ -3,7 +3,8 @@ WSGI config for config project.
 
 It exposes the WSGI callable as a module-level variable named ``application``
 (and ``app`` for Vercel's Python WSGI runtime), wrapped with WhiteNoise so
-static assets and bundled media always serve with HTTP 200.
+static assets and public cover/avatar media always serve with HTTP 200 while
+keeping protected PDF files in ``media/books/`` private behind Django auth.
 """
 
 import os
@@ -20,7 +21,8 @@ application = get_wsgi_application()
 
 staticfiles_dir = BASE_DIR / "staticfiles"
 static_dir = BASE_DIR / "static"
-media_dir = BASE_DIR / "media"
+covers_dir = BASE_DIR / "media" / "covers"
+avatars_dir = BASE_DIR / "media" / "avatars"
 
 application = WhiteNoise(
     application,
@@ -29,7 +31,9 @@ application = WhiteNoise(
 )
 if static_dir.is_dir():
     application.add_files(str(static_dir), prefix="static/")
-if media_dir.is_dir():
-    application.add_files(str(media_dir), prefix="static/media_bundle/")
+if covers_dir.is_dir():
+    application.add_files(str(covers_dir), prefix="static/media_bundle/covers/")
+if avatars_dir.is_dir():
+    application.add_files(str(avatars_dir), prefix="static/media_bundle/avatars/")
 
 app = application

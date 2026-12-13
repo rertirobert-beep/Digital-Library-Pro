@@ -212,7 +212,7 @@ def profile_view(request):
         "active_borrowings": active_borrowings,
         "active_reservations": active_reservations,
         "subscription": UserSubscription.objects.filter(user=user).first(),
-        "has_pro_sub": user_has_pro(user),
+        "has_pro_sub": user_has_pro(user, session=request.session),
         "transactions": list(
             PaymentTransaction.objects.filter(user=user)
             .select_related("book")

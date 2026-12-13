@@ -36,7 +36,7 @@ def read_book_view(request, slug: str):
     if not book.pdf_file:
         raise Http404("This book does not have a digital PDF edition.")
 
-    if not user_has_book_access(request.user, book):
+    if not user_has_book_access(request.user, book, session=request.session):
         lang_code = request.session.get("librora_lang", DEFAULT_LANGUAGE)
         _, labels = get_translations(lang_code)
         messages.warning(request, labels["pay_locked_notice"])
@@ -88,7 +88,7 @@ def stream_pdf_view(request, slug: str):
     if not book.pdf_file:
         raise Http404("PDF file is not available for this book.")
 
-    if not user_has_book_access(request.user, book):
+    if not user_has_book_access(request.user, book, session=request.session):
         return HttpResponseForbidden("LIBRORA PRO subscription or book purchase required.")
 
     try:
@@ -111,6 +111,11 @@ def stream_pdf_view(request, slug: str):
 @require_POST
 def save_progress_api(request, slug: str):
     book = get_object_or_404(Book, slug=slug)
+    if not user_has_book_access(request.user, book, session=request.session):
+        return JsonResponse(
+            {"error": "LIBRORA PRO subscription or book purchase required."},
+            status=403,
+        )
     payload = _parse_json_payload(request)
 
     try:

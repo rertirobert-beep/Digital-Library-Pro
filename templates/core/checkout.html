@@ -44,12 +44,25 @@
       {% else %}
         <div class="checkout-pro-icon"><i data-lucide="sparkles"></i></div>
         <div>
-          <strong style="font-size:15px;">LIBRORA PRO (30d)</strong>
+          <strong style="font-size:15px;">{{ L.pay_pro_plan_30d }}</strong>
           <p class="page-subtitle" style="margin-top:2px;">{{ L.pay_unlock_pro }}</p>
         </div>
       {% endif %}
     </div>
 
+    {% if already_has_access %}
+    <div class="sandbox-notice">
+      <i data-lucide="check-circle-2"></i>
+      <span>{{ L.pay_already_unlocked }}</span>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      {% if book %}
+        <a href="{% url 'catalog:detail' slug=book.slug %}" class="btn btn-primary" style="width:100%;justify-content:center;">{{ L.detail_read_online }}</a>
+      {% else %}
+        <a href="{% url 'catalog:list' %}" class="btn btn-primary" style="width:100%;justify-content:center;">{{ L.home_browse_catalog }}</a>
+      {% endif %}
+    </div>
+    {% else %}
     <div class="sandbox-notice">
       <i data-lucide="shield-check"></i>
       <span>{{ L.pay_sandbox_note }}</span>
@@ -152,6 +165,7 @@
         </button>
       </form>
     </div>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

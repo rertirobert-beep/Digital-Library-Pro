@@ -205,12 +205,14 @@
           <i data-lucide="sun-moon"></i>
         </button>
         <a href="{% url 'accounts:login' %}" class="btn btn-primary btn-sm">{{ L.auth_sign_in }}</a>
+        <button type="button" class="icon-btn mobile-menu-btn" data-mobile-menu aria-label="Menu">
+          <i data-lucide="menu"></i>
+        </button>
         {% endif %}
       </div>
     </div>
 
-    {% if request.user.is_authenticated %}
-    <!-- Mobile Slide-Down Drawer -->
+    <!-- Mobile Slide-Down Drawer (Authenticated & Guest) -->
     <div class="mobile-drawer" data-mobile-drawer>
       <form method="get" action="{% url 'catalog:list' %}" class="mobile-search-bar" data-voice-form>
         <i data-lucide="search"></i>
@@ -229,6 +231,7 @@
       </form>
 
       <div class="mobile-nav-grid">
+        {% if request.user.is_authenticated %}
         <a href="{% url 'dashboard:home' %}" class="mobile-nav-item {% if request.resolver_match.url_name == 'home' %}active{% endif %}">{{ L.nav_home }}</a>
         <a href="{% url 'catalog:list' %}" class="mobile-nav-item {% if request.resolver_match.app_name == 'catalog' %}active{% endif %}">{{ L.nav_catalog }}</a>
         <a href="{% url 'bookshelf:index' %}" class="mobile-nav-item {% if request.resolver_match.app_name == 'bookshelf' %}active{% endif %}">{{ L.nav_bookshelf }}</a>
@@ -243,6 +246,11 @@
         {% if current_role == "ADMIN" or request.user.is_superuser %}
           <a href="{% url 'dashboard:admin_zone' %}" class="mobile-nav-item">{{ L.nav_admin }}</a>
         {% endif %}
+        {% else %}
+        <a href="{% url 'catalog:list' %}" class="mobile-nav-item {% if request.resolver_match.app_name == 'catalog' %}active{% endif %}">{{ L.nav_catalog }}</a>
+        <a href="{% url 'accounts:login' %}" class="mobile-nav-item">{{ L.auth_sign_in }}</a>
+        <a href="{% url 'accounts:register' %}" class="mobile-nav-item">{{ L.auth_create_account }}</a>
+        {% endif %}
       </div>
 
       <div class="mobile-drawer-footer">
@@ -256,6 +264,7 @@
           <button type="button" class="icon-btn" data-theme-toggle data-label-light="{{ L.theme_light }}" data-label-dark="{{ L.theme_dark }}">
             <i data-lucide="sun-moon"></i>
           </button>
+          {% if request.user.is_authenticated %}
           <form method="post" action="{% url 'accounts:logout' %}" style="margin:0;">
             {% csrf_token %}
             <button type="submit" class="icon-btn" title="{{ L.nav_logout }}">
@@ -263,10 +272,10 @@
               <span>{{ L.nav_logout }}</span>
             </button>
           </form>
+          {% endif %}
         </div>
       </div>
     </div>
-    {% endif %}
   </header>
 
   <main class="page-content">

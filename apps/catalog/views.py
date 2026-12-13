@@ -85,8 +85,8 @@ def _build_detail_context(request, book: Book, review_form: ReviewForm | None = 
         "user_active_borrowing": user_active_borrowing,
         "review_form": review_form,
         "similar_books": similar_books,
-        "has_book_access": user_has_book_access(request.user, book),
-        "has_pro_sub": user_has_pro(request.user),
+        "has_book_access": user_has_book_access(request.user, book, session=request.session),
+        "has_pro_sub": user_has_pro(request.user, session=request.session),
         "pro_price_kzt": PRO_MONTHLY_PRICE_KZT,
     }
 

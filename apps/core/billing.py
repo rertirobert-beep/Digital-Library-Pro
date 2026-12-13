@@ -17,25 +17,43 @@ def generate_receipt_code() -> str:
     return f"LBR-{year}-{secrets.token_hex(4).upper()}"
 
 
-def user_has_pro(user) -> bool:
+def user_has_pro(user, session=None) -> bool:
     if not user or not getattr(user, "is_authenticated", False):
         return False
+    if session is not None and session.get("sandbox_pro_active") is True:
+        return True
     sub = UserSubscription.objects.filter(user=user).first()
     return bool(sub and sub.is_pro_active)
 
 
-def user_has_book_access(user, book) -> bool:
+def user_has_book_access(user, book, session=None) -> bool:
     if not book.is_pro:
         return True
     if not user or not getattr(user, "is_authenticated", False):
         return False
-    if user_has_pro(user):
+    if user_has_pro(user, session=session):
         return True
+    if session is not None:
+        unlocked = session.get("sandbox_unlocked_books") or []
+        if book.slug in unlocked:
+            return True
     return PaymentTransaction.objects.filter(
         user=user,
         book=book,
         status=PaymentTransaction.Status.PAID,
     ).exists()
+
+
+def mark_session_unlocked(session, *, book_slug: str | None = None, is_pro: bool = False) -> None:
+    if session is None:
+        return
+    if is_pro:
+        session["sandbox_pro_active"] = True
+    if book_slug:
+        unlocked = list(session.get("sandbox_unlocked_books") or [])
+        if book_slug not in unlocked:
+            unlocked.append(book_slug)
+            session["sandbox_unlocked_books"] = unlocked
 
 
 def activate_pro_subscription(user, days: int = 30) -> UserSubscription:

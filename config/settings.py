@@ -42,6 +42,7 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 
 if IS_VERCEL:
+    SESSION_ENGINE = "django.contrib.sessions.backends.signed_cookies"
     for vercel_host in (".vercel.app", "localhost", "127.0.0.1"):
         if vercel_host not in ALLOWED_HOSTS:
             ALLOWED_HOSTS.append(vercel_host)
@@ -163,8 +164,11 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATICFILES_DIRS = [
     BASE_DIR / "static",
-    ("media_bundle", BASE_DIR / "media"),
 ]
+if (BASE_DIR / "media" / "covers").is_dir():
+    STATICFILES_DIRS.append(("media_bundle/covers", BASE_DIR / "media" / "covers"))
+if (BASE_DIR / "media" / "avatars").is_dir():
+    STATICFILES_DIRS.append(("media_bundle/avatars", BASE_DIR / "media" / "avatars"))
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 STORAGES = {

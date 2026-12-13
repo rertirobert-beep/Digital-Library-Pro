@@ -573,4 +573,73 @@ class BillingAndProTierTests(LibroraBaseTestCase):
         self.assertIn(tx1.receipt_code, prof_html)
         self.assertIn("LIBRORA PRO", prof_html)
 
+    def test_step28_security_and_idempotency_regressions(self):
+        from apps.core.models import PaymentTransaction
+
+        pro_book = Book.objects.create(
+            title="Locked PRO Textbook",
+            slug="locked-pro-textbook",
+            category=self.cat_cs,
+            isbn="978-9-999-33333-3",
+            publication_year=2026,
+            language=Book.Language.EN,
+            source_type=Book.SourceType.UNIVERSITY,
+            pages_count=5,
+            is_pro=True,
+            price_kzt=2500,
+            pdf_file=SimpleUploadedFile(
+                "locked_pro.pdf",
+                b"%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF",
+                content_type="application/pdf",
+            ),
+        )
+        pro_book.authors.add(self.author_1)
+
+        # 1. WhiteNoise static route NEVER serves media/books/*.pdf
+        r_static_pdf = self.client.get(f"/static/media_bundle/{pro_book.pdf_file.name}")
+        self.assertEqual(r_static_pdf.status_code, 404)
+
+        # 2. Locked PRO book rejects /reader/book/<slug>/pdf/ AND /reader/api/progress/<slug>/ with 403
+        self.client.force_login(self.student)
+        self.assertEqual(
+            self.client.get(reverse("reader:stream_pdf", kwargs={"slug": pro_book.slug})).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.post(
+                reverse("reader:save_progress", kwargs={"slug": pro_book.slug}),
+                data=json.dumps({"current_page": 2, "total_pages": 5}),
+                content_type="application/json",
+            ).status_code,
+            403,
+        )
+
+        # 3. Free book checkout redirects cleanly to catalog:detail instead of PRO checkout
+        r_free = self.client.get(reverse("core:checkout"), {"mode": "book", "book": self.book_1.slug})
+        self.assertEqual(r_free.status_code, 302)
+        self.assertEqual(r_free["Location"], reverse("catalog:detail", kwargs={"slug": self.book_1.slug}))
+
+        # 4. Duplicate POST /checkout/confirm/ for same PRO book creates ONLY 1 transaction
+        r_buy1 = self.client.post(
+            reverse("core:checkout_confirm"),
+            {"mode": "book", "book_slug": pro_book.slug, "method": "kaspi_qr"},
+        )
+        r_buy2 = self.client.post(
+            reverse("core:checkout_confirm"),
+            {"mode": "book", "book_slug": pro_book.slug, "method": "card"},
+        )
+        self.assertEqual(r_buy1.status_code, 302)
+        self.assertEqual(r_buy2.status_code, 302)
+        self.assertEqual(PaymentTransaction.objects.filter(user=self.student, book=pro_book).count(), 1)
+
+        # 5. Once unlocked, save_progress_api succeeds (200)
+        self.assertEqual(
+            self.client.post(
+                reverse("reader:save_progress", kwargs={"slug": pro_book.slug}),
+                data=json.dumps({"current_page": 2, "total_pages": 5}),
+                content_type="application/json",
+            ).status_code,
+            200,
+        )
+
 
