@@ -10,9 +10,10 @@ def librora_context(request):
     if user and user.is_authenticated:
         unread_count = Notification.objects.filter(user=user, is_read=False).count()
         current_role = getattr(user, "role", "STUDENT")
+        demo_enabled = settings.DEBUG or getattr(settings, "ENABLE_DEMO_LOGIN", False)
         demo_name = (
             (session.get("demo_display_name") or "").strip()
-            if (settings.DEBUG and session is not None)
+            if (demo_enabled and session is not None)
             else ""
         )
         display_name = demo_name or user.first_name or user.username

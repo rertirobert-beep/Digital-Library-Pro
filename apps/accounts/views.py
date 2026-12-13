@@ -38,8 +38,9 @@ def login_view(request):
     if request.method == "POST" and form.is_valid():
         user = form.get_user()
         login(request, user)
+        demo_enabled = settings.DEBUG or getattr(settings, "ENABLE_DEMO_LOGIN", False)
         demo_name = ""
-        if settings.DEBUG:
+        if demo_enabled:
             demo_name = (request.POST.get("demo_display_name") or "").strip()[:50]
             if demo_name:
                 request.session["demo_display_name"] = demo_name
@@ -70,7 +71,7 @@ def login_view(request):
         {
             "form": form,
             "next": next_url,
-            "debug_mode": settings.DEBUG,
+            "debug_mode": settings.DEBUG or getattr(settings, "ENABLE_DEMO_LOGIN", False),
         },
     )
 
