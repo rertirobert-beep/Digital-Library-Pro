@@ -56,8 +56,6 @@ def login_view(request):
             details=f"User {user.username} signed in.",
             ip_address=_get_client_ip(request),
         )
-        greeting_name = demo_name or user.first_name or user.username
-        messages.success(request, labels["msg_welcome_back"].format(name=greeting_name))
         if next_url and url_has_allowed_host_and_scheme(
             url=next_url,
             allowed_hosts={request.get_host()},

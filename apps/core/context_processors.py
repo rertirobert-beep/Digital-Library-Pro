@@ -7,6 +7,9 @@ from apps.notifications.models import Notification
 def librora_context(request):
     user = getattr(request, "user", None)
     session = getattr(request, "session", None)
+    session_lang = session.get("librora_lang", DEFAULT_LANGUAGE) if session is not None else DEFAULT_LANGUAGE
+    current_lang, labels = get_translations(session_lang)
+
     if user and user.is_authenticated:
         unread_count = Notification.objects.filter(user=user, is_read=False).count()
         current_role = getattr(user, "role", "STUDENT")
@@ -16,16 +19,19 @@ def librora_context(request):
             if (demo_enabled and session is not None)
             else ""
         )
-        display_name = demo_name or user.first_name or user.username
-        display_full_name = demo_name or user.get_full_name() or user.username
+        role_fallback_map = {
+            "ADMIN": labels["role_admin"],
+            "LIBRARIAN": labels["role_librarian"],
+            "STUDENT": labels["role_student"],
+        }
+        neutral_fallback = role_fallback_map.get(current_role, labels["role_student"])
+        display_name = demo_name or user.first_name or neutral_fallback
+        display_full_name = demo_name or user.get_full_name().strip() or neutral_fallback
     else:
         unread_count = 0
         current_role = None
         display_name = ""
         display_full_name = ""
-
-    session_lang = session.get("librora_lang", DEFAULT_LANGUAGE) if session is not None else DEFAULT_LANGUAGE
-    current_lang, labels = get_translations(session_lang)
 
     return {
         "unread_notifications_count": unread_count,
