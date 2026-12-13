@@ -1,6 +1,7 @@
 import json
 import re
 import ssl
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from io import BytesIO
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -15,7 +16,7 @@ from PIL import Image, ImageStat, UnidentifiedImageError
 from apps.catalog.models import Book
 
 USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
-TIMEOUT_SECONDS = 8
+TIMEOUT_SECONDS = 5
 MIN_WIDTH = 300
 MIN_HEIGHT = 420
 MIN_VARIANCE = 220.0
@@ -134,6 +135,151 @@ CANONICAL_LOOKUP: dict[str, dict[str, list[str]]] = {
     "deep-learning-goodfellow": {
         "isbns": ["9780262035613"],
         "queries": ["Deep Learning Ian Goodfellow"],
+    },
+    # --- 36 Expanded Catalog Titles ---
+    "sicp-abelson-sussman": {
+        "isbns": ["9780262510875", "9780262011532"],
+        "queries": ["Structure and Interpretation of Computer Programs Abelson"],
+    },
+    "computer-networking-kurose-ross": {
+        "isbns": ["9780133594140", "9780136681557", "9780132856201"],
+        "queries": ["Computer Networking A Top-Down Approach Kurose Ross"],
+    },
+    "operating-systems-ostep": {
+        "isbns": ["9781985086593"],
+        "queries": ["Operating Systems Three Easy Pieces Arpaci-Dusseau"],
+    },
+    "the-pragmatic-programmer": {
+        "isbns": ["9780135957059", "9780201616224"],
+        "queries": ["The Pragmatic Programmer Andrew Hunt David Thomas"],
+    },
+    "system-design-interview-alex-xu": {
+        "isbns": ["9798664653403", "9781736049112"],
+        "queries": ["System Design Interview Alex Xu"],
+    },
+    "python-crash-course": {
+        "isbns": ["9781718502703", "9781593279288", "9781593276034"],
+        "queries": ["Python Crash Course Eric Matthes"],
+    },
+    "fluent-python": {
+        "isbns": ["9781492056355", "9781491946008"],
+        "queries": ["Fluent Python Luciano Ramalho"],
+    },
+    "abai-zholy-vol-2": {
+        "isbns": [],
+        "queries": ["Путь Абая Мухтар Ауэзов том 2", "The Path of Abai Mukhtar Auezov"],
+    },
+    "aqbilek-aimauytov": {
+        "isbns": [],
+        "queries": ["Акбилек Жусипбек Аймауытов"],
+    },
+    "ulpan-musirepov": {
+        "isbns": [],
+        "queries": ["Улпан Габит Мусрепов"],
+    },
+    "menin-atym-qozha": {
+        "isbns": [],
+        "queries": ["Меня зовут Кожа Бердибек Сокпакбаев"],
+    },
+    "brave-new-world": {
+        "isbns": ["9780060850524", "9780060929879"],
+        "queries": ["Brave New World Aldous Huxley"],
+    },
+    "to-kill-a-mockingbird": {
+        "isbns": ["9780060935467", "9780061120084"],
+        "queries": ["To Kill a Mockingbird Harper Lee"],
+    },
+    "one-hundred-years-of-solitude": {
+        "isbns": ["9780060883287", "9780060740450"],
+        "queries": ["One Hundred Years of Solitude Gabriel Garcia Marquez"],
+    },
+    "the-lean-startup": {
+        "isbns": ["9780307887894", "9780307887917"],
+        "queries": ["The Lean Startup Eric Ries"],
+    },
+    "good-to-great": {
+        "isbns": ["9780066620992"],
+        "queries": ["Good to Great Jim Collins"],
+    },
+    "principles-ray-dalio": {
+        "isbns": ["9781501124020"],
+        "queries": ["Principles Life and Work Ray Dalio"],
+    },
+    "the-psychology-of-money": {
+        "isbns": ["9780857197689"],
+        "queries": ["The Psychology of Money Morgan Housel"],
+    },
+    "the-intelligent-investor": {
+        "isbns": ["9780060555665"],
+        "queries": ["The Intelligent Investor Benjamin Graham"],
+    },
+    "competitive-strategy-porter": {
+        "isbns": ["9780684841489"],
+        "queries": ["Competitive Strategy Michael E Porter"],
+    },
+    "a-brief-history-of-time": {
+        "isbns": ["9780553380163", "9780553109535"],
+        "queries": ["A Brief History of Time Stephen Hawking"],
+    },
+    "six-easy-pieces-feynman": {
+        "isbns": ["9780465025275", "9780201408256"],
+        "queries": ["Six Easy Pieces Richard Feynman"],
+    },
+    "astrophysics-for-people-in-a-hurry": {
+        "isbns": ["9780393609394"],
+        "queries": ["Astrophysics for People in a Hurry Neil deGrasse Tyson"],
+    },
+    "the-design-of-everyday-things": {
+        "isbns": ["9780465050659", "9780465067107"],
+        "queries": ["The Design of Everyday Things Don Norman"],
+    },
+    "cosmos-carl-sagan": {
+        "isbns": ["9780345539434", "9780345331359"],
+        "queries": ["Cosmos Carl Sagan"],
+    },
+    "the-art-of-electronics": {
+        "isbns": ["9780521809269", "9780521370950"],
+        "queries": ["The Art of Electronics Paul Horowitz Winfield Hill"],
+    },
+    "deep-work-cal-newport": {
+        "isbns": ["9781455586691"],
+        "queries": ["Deep Work Cal Newport"],
+    },
+    "mans-search-for-meaning": {
+        "isbns": ["9780807014271", "9780807014295"],
+        "queries": ["Man's Search for Meaning Viktor Frankl"],
+    },
+    "flow-csikszentmihalyi": {
+        "isbns": ["9780061339202", "9780060920432"],
+        "queries": ["Flow The Psychology of Optimal Experience Csikszentmihalyi"],
+    },
+    "emotional-intelligence-goleman": {
+        "isbns": ["9780553383713", "9780553095036"],
+        "queries": ["Emotional Intelligence Daniel Goleman"],
+    },
+    "mindset-carol-dweck": {
+        "isbns": ["9780345472328", "9781400062751"],
+        "queries": ["Mindset The New Psychology of Success Carol Dweck"],
+    },
+    "linear-algebra-done-right": {
+        "isbns": ["9783319110790", "9783031410253", "9780387982588"],
+        "queries": ["Linear Algebra Done Right Sheldon Axler"],
+    },
+    "concrete-mathematics-knuth": {
+        "isbns": ["9780201558029"],
+        "queries": ["Concrete Mathematics Graham Knuth Patashnik"],
+    },
+    "how-to-solve-it-polya": {
+        "isbns": ["9780691164076", "9780691119663"],
+        "queries": ["How to Solve It George Polya"],
+    },
+    "calculus-michael-spivak": {
+        "isbns": ["9780914098911", "9780521867443"],
+        "queries": ["Calculus Michael Spivak"],
+    },
+    "introduction-to-probability-blitzstein": {
+        "isbns": ["9781138369917", "9781466575578"],
+        "queries": ["Introduction to Probability Blitzstein Hwang"],
     },
 }
 
@@ -321,12 +467,11 @@ class Command(BaseCommand):
 
         fetched_count = 0
         fallback_count = 0
+        to_fetch = []
 
         for book in qs:
             dest_rel = f"covers/{book.slug}.jpg"
             dest_path = media_root / dest_rel
-            editorial_rel = f"covers/{book.slug}.png"
-            editorial_path = media_root / editorial_rel
 
             if not force and book.cover_image and book.cover_image.name == dest_rel and dest_path.exists():
                 with Image.open(dest_path) as existing_img:
@@ -348,36 +493,45 @@ class Command(BaseCommand):
             if fallback_q not in queries:
                 queries.append(fallback_q)
 
-            # 1. Google Books Direct ISBN Cover (ultra-HD, zero API quota)
-            result = _fetch_google_direct_isbn(isbns)
+            to_fetch.append((book, isbns, queries))
 
-            # 2. Google Books API HD Frontcover (study-guide filtered)
+        def _fetch_one(item):
+            book, isbns, queries = item
+            result = _fetch_google_direct_isbn(isbns)
             if result is None:
                 result = _fetch_google_books_api(isbns, queries)
-
-            # 3. Open Library Search Large (-L.jpg, study-guide filtered)
             if result is None:
                 result = _fetch_openlibrary_large(queries)
+            return book, result
 
-            if result is not None:
-                jpg_bytes, width, height, source = result
-                dest_path.write_bytes(jpg_bytes)
-                book.cover_image = dest_rel
-                book.save(update_fields=["cover_image", "updated_at"])
-                fetched_count += 1
-                self.stdout.write(
-                    self.style.SUCCESS(f"[OK] {book.title} ({source}, {width}x{height})")
-                )
-            else:
-                if editorial_path.exists():
-                    book.cover_image = editorial_rel
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            futures = [pool.submit(_fetch_one, item) for item in to_fetch]
+            for fut in as_completed(futures):
+                book, result = fut.result()
+                dest_rel = f"covers/{book.slug}.jpg"
+                dest_path = media_root / dest_rel
+                editorial_rel = f"covers/{book.slug}.png"
+                editorial_path = media_root / editorial_rel
+
+                if result is not None:
+                    jpg_bytes, width, height, source = result
+                    dest_path.write_bytes(jpg_bytes)
+                    book.cover_image = dest_rel
                     book.save(update_fields=["cover_image", "updated_at"])
-                    if dest_path.exists():
-                        dest_path.unlink()
-                fallback_count += 1
-                self.stdout.write(
-                    self.style.WARNING(f"[FALLBACK] {book.title} (editorial 600x900 PNG)")
-                )
+                    fetched_count += 1
+                    self.stdout.write(
+                        self.style.SUCCESS(f"[OK] {book.title} ({source}, {width}x{height})")
+                    )
+                else:
+                    if editorial_path.exists():
+                        book.cover_image = editorial_rel
+                        book.save(update_fields=["cover_image", "updated_at"])
+                        if dest_path.exists():
+                            dest_path.unlink()
+                    fallback_count += 1
+                    self.stdout.write(
+                        self.style.WARNING(f"[FALLBACK] {book.title} (editorial 600x900 PNG)")
+                    )
 
         self.stdout.write(
             f"Summary: {fetched_count} HD covers fetched online, {fallback_count} editorial HD fallback."
